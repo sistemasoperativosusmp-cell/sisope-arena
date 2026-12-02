@@ -724,3 +724,14 @@ body.arena .pie{color:#8fa0bf}
 @media(max-width:1000px){.volverl{display:block;position:sticky;top:6px;z-index:20;margin:0 0 12px auto;padding:10px 16px;border-radius:999px;border:2px solid var(--navy);background:#fff;color:var(--navy);font-weight:800;font-size:14px;box-shadow:0 4px 14px #0b255933;cursor:pointer}}
 /* Progreso en tablet/celular: la lista ya no queda pegada encima del detalle */
 @media(max-width:1000px){.plist{position:static;max-height:60vh}}
+/* Progreso: misiones como secciones, evolución, meta y competencias */
+.mis.misp{padding:10px 16px}.mis.misp h4{margin:0;font-size:15px}.mis.misp.mal{border-color:#f3b4b4;background:#fff8f8}
+.mis.pend summary h4 small{color:#b07a00}.mis.baja{border-left:5px solid #c8102e}
+.mis+.mis,.m0alerta+.mis{margin-top:10px}
+.evvs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.evv{border-radius:999px;padding:6px 12px;font-size:13px;background:#f4f6fb;border:2px solid var(--line)}
+.evv.ok{background:#eef8ea;border-color:#bfe3b0}.evv.mal{background:#fff1f1;border-color:#f3b4b4}.evv.sube{background:#eef4ff;border-color:#bcd0f5}
+.evv small{color:var(--mute)}
+.metak{display:flex;align-items:center;gap:10px;margin:2px 0 6px}.metak b{font-size:26px;font-weight:900}.metak span{font-size:13px;color:var(--mute);font-weight:700}
+.metak b.ok{color:#2f7d16}.metak b.mid{color:#b07a00}.metak b.mal{color:#c8102e}
+.compdet{margin-top:8px}.compdet summary{cursor:pointer;font-weight:800;color:var(--navy);font-size:13px;padding:6px 0}

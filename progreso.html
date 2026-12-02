@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Progreso</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612012226">
+<link rel="stylesheet" href="assets/app.css?v=202612012236">
 <style>
 .evo{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .evo0{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -85,9 +85,9 @@ details.mis[open]>summary{margin-bottom:10px}
 <div class="modal hide" id="mIns" onclick="if (event.target === this) cerrarIns()"><div class="box plain det"><div class="dethead"><h2 class="pix" style="color:var(--navy)">INSIGNIAS DEL AULA</h2><button class="sbtn" onclick="cerrarIns()">✕ Cerrar</button></div><div id="mInsCuerpo" style="width:100%"></div></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612012226"></script>
-<script src="assets/insignias.js?v=202612012226"></script>
-<script src="assets/comun.js?v=202612012226"></script>
+<script src="assets/config.js?v=202612012236"></script>
+<script src="assets/insignias.js?v=202612012236"></script>
+<script src="assets/comun.js?v=202612012236"></script>
 <script>
 const C_AL = '#6f3cc3', C_CL = '#e0742a';
 const CAT = [['jm', 'Juego del Miedo'], ['gr', 'Trabajo grupal'], ['lab', 'Laboratorio'], ['foro', 'Foro'], ['quiz', 'Quiz'], ['kah', 'Kahoot']];
@@ -350,19 +350,25 @@ function misionesSem(id) {
     const cl = DET.filter(o => o.semana === d.semana).map(misionSem).filter(Boolean), prom = cl.length ? cl.reduce((a, b) => a + b.af, 0) / cl.length : null;
     return { s: d.semana, tema: SEMS[d.semana]?.tema || d.tema || 'Semana ' + d.semana, ...m, clase: prom, aus: d.asistencia === 'Ausente' }; }).filter(Boolean);
 }
-let MIS_ABIERTO = true; try { MIS_ABIERTO = localStorage.getItem('sisope_mis') !== '0'; } catch (e) {}
+// Cada misión es su propia sección plegable (recuerda cuáles dejaste abiertas)
+let MISOPEN = {}; try { MISOPEN = JSON.parse(localStorage.getItem('sisope_mis2') || '{}'); } catch (e) {}
+function misToggle(el) { MISOPEN[el.dataset.k] = el.open; el.querySelector('.mtog').textContent = el.open ? 'Contraer ▲' : 'Expandir ▼'; try { localStorage.setItem('sisope_mis2', JSON.stringify(MISOPEN)); } catch (e) {} }
+const seccionMis = (k, titulo, resumen, cuerpo, cls = '') => { const op = MISOPEN[k] ?? false;
+  return `<details class="pbox ancho2 mis ${cls}" data-k="${k}" ${op ? 'open' : ''} ontoggle="misToggle(this)"><summary><h4>${titulo} <small>${resumen}</small></h4><span class="mtog">${op ? 'Contraer ▲' : 'Expandir ▼'}</span></summary>${cuerpo}</details>`; };
 function misionesHTML(x) {
-  const L = misionesSem(x.j.id), ord = L.slice().sort((a, b) => b.af - a.af), m0 = M0[x.j.id];
+  const L = misionesSem(x.j.id), ord = L.slice().sort((a, b) => b.af - a.af), m0 = M0[x.j.id], rol = x.j.rol_consultora, sug = sugerenciaRol(x);
   const prom = L.length ? L.reduce((a, b) => a + b.af, 0) / L.length : null;
-  const res = m0 ? `0 ✔` : '0 ⏳';
-  return `<details class="pbox ancho2 mis" ${MIS_ABIERTO ? 'open' : ''} ontoggle="MIS_ABIERTO = this.open; this.querySelector('.mtog').textContent = this.open ? 'Contraer ▲' : 'Expandir ▼'; try { localStorage.setItem('sisope_mis', this.open ? '1' : '0'); } catch (e) {}">
-    <summary><h4>🎖️ Misiones <small>· Misión ${res} · ${misEstado(x).map(e => e.corto).join(' · ')}${sugerenciaRol(x) ? ' · 💡 cambio de rol sugerido' : ''}${prom !== null ? ` · afinidad promedio ${Math.round(prom * 100)}%` : ''}</small></h4><span class="mtog">${MIS_ABIERTO ? 'Contraer ▲' : 'Expandir ▼'}</span></summary>
-    ${m0HTML(x)}
-    ${quizMisHTML(x)}
-    <div class="msub"><h5>📚 Afinidad por tema <small>(cada semana: rúbrica del trabajo grupal sobre 3 + % de aciertos del quiz de misión en las preguntas de esa semana, promediados)</small></h5>
-      ${L.length ? afinidadChart(L) + `<div class="m0g" style="margin-top:8px"><div><div class="m0l">💚 Temas con más afinidad</div>${ord.slice(0, 3).map(t => `<span class="m0t ok" title="S${t.s}: ${Math.round(t.af * 100)}%">S${t.s} · ${esc(t.tema)}</span>`).join('')}</div>
-        <div><div class="m0l">🎯 Temas a reforzar</div>${ord.slice(-3).reverse().filter(t => t.af < 0.7).map(t => `<span class="m0t mal" title="S${t.s}: ${Math.round(t.af * 100)}%">S${t.s} · ${esc(t.tema)}</span>`).join('') || '<span class="vac2">Ninguno bajo 70% 🎉</span>'}</div></div>` : '<div class="vac2">Aún no hay trabajos grupales calificados ni quizzes de misión con preguntas de estas semanas.</div>'}
-    </div></details>`;
+  const top0 = m0 && m0.afinidad ? Object.entries(m0.afinidad).sort((a, b) => b[1] - a[1])[0] : null;
+  let out = sug ? `<div class="m0alerta ancho2">💡 <b>Sugerencia: cambiar de rol.</b> En sus dos últimas misiones rindió mejor en preguntas de <b>${esc(sug)}</b> que en las de su rol actual (${esc(rol)}). La decisión es tuya.</div>` : '';
+  out += seccionMis('m0', '🎯 Misión 0 · examen de entrada', m0 ? `· diagnóstico ${Math.round(m0.tecnico)}% · comunicación ${Math.round(m0.comunicacion)}%${top0 ? ` · más afín: ${esc(top0[0])}` : ''}` : '· ⏳ aún no la rinde', m0HTML(x), m0 ? '' : 'pend');
+  const RQ = Object.fromEntries(rolesQuiz(x.j.id).map(r => [r.p, r]));
+  misEstado(x).forEach(e => { const r = MQR.find(q => q.jugador_id === x.j.id && q.practica === e.p), R = RQ[e.p];
+    if (r) out += seccionMis('m' + e.p, `🎖️ Misión ${e.p} · Práctica ${e.p}`, `· ${r.aciertos}/${r.total} (${Math.round(100 * r.aciertos / Math.max(1, r.total))}%)${r.tarde ? ' · tarde' : ''}${R?.fugas ? ' · ⚠️ salió ' + R.fugas : ''}${R?.top ? (R.top === rol ? ' · ✅ rinde en su rol' : ' · 🔄 mejor como ' + esc(R.top)) : ''}`, misionNHTML(x, r), Math.round(100 * r.aciertos / Math.max(1, r.total)) < 50 ? 'baja' : '');
+    else out += `<div class="pbox ancho2 mis misp ${e.cls}"><h4>${e.ico} Misión ${e.p} · Práctica ${e.p} <small>· ${esc(e.txt.replace(/^Misión \d+ ?·? ?/, ''))}</small></h4></div>`; });
+  out += seccionMis('af', '📚 Afinidad por tema', L.length ? `· promedio ${Math.round(prom * 100)}%${ord.slice(-3).filter(t => t.af < 0.7).length ? ' · reforzar: ' + ord.slice(-3).reverse().filter(t => t.af < 0.7).map(t => 'S' + t.s).join(', ') : ''}` : '· sin datos aún',
+    `<p class="help" style="margin:0 0 6px">Cada semana: rúbrica del trabajo grupal sobre 3 + % de aciertos del quiz de misión en las preguntas de esa semana, promediados.</p>` + (L.length ? afinidadChart(L) + `<div class="m0g" style="margin-top:8px"><div><div class="m0l">💚 Temas con más afinidad</div>${ord.slice(0, 3).map(t => `<span class="m0t ok" title="S${t.s}: ${Math.round(t.af * 100)}%">S${t.s} · ${esc(t.tema)}</span>`).join('')}</div>
+      <div><div class="m0l">🎯 Temas a reforzar</div>${ord.slice(-3).reverse().filter(t => t.af < 0.7).map(t => `<span class="m0t mal" title="S${t.s}: ${Math.round(t.af * 100)}%">S${t.s} · ${esc(t.tema)}</span>`).join('') || '<span class="vac2">Ninguno bajo 70% 🎉</span>'}</div></div>` : '<div class="vac2">Aún no hay trabajos grupales calificados ni preguntas del quiz ligadas a una semana.</div>'));
+  return out;
 }
 function afinidadChart(L) {
   const W = 900, H = 210, Lm = 36, T = 12, B = 46, bw = Math.min(46, (W - Lm) / L.length - 10), X = i => Lm + 6 + i * (W - Lm) / L.length, Y = v => T + (1 - v) * (H - T - B);
@@ -458,22 +464,71 @@ function evolucion(x, fs) {
   const habla = !fin.length ? ['pend', 'Faltan semanas para comparar'] : vFin >= 1.5 && vIni < 1 ? ['ok', '¡Ya habla!'] : vFin >= 1.5 ? ['ok', 'Participa'] : vFin - vIni >= 0.5 ? ['sube', 'Va soltándose'] : ['mal', 'Sigue callado'];
   const trab = !fin.length ? ['pend', 'Faltan semanas para comparar'] : cFin >= 0.8 && cIni < 0.7 ? ['ok', '¡Ya trabaja!'] : cFin >= 0.8 ? ['ok', 'Cumple'] : cFin - cIni >= 0.2 ? ['sube', 'Va mejorando'] : ['mal', 'Sigue sin cumplir'];
   const sem = L => L.length ? `S${L[0].semana}–S${L[L.length - 1].semana}` : '';
-  return { m, timido, flojo, vIni, vFin, cIni, cFin, habla, trab, rIni: sem(ini), rFin: sem(fin), stk: (STK[x.j.id] || []).length };
+  // Serie para el gráfico: Misión 0 y luego cada práctica (semanas ya pasadas)
+  const serie = [{ k: 'Misión 0', tec: m ? Number(m.tecnico) / 100 : null, voz: m ? Number(m.comunicacion) / 100 : null, comp: null, nota: m ? 'Misión 0: diagnóstico técnico y comunicación (autodeclarada)' : 'Aún no rinde la Misión 0' }];
+  [1, 2, 3, 4].forEach(p => { const L = pas.filter(d => Number(String(d.practica || '').replace(/\D/g, '')) === p); const r = MQR.find(q => q.jugador_id === x.j.id && q.practica === p);
+    if (!L.length && !r) return; const vz = vozP(L);
+    serie.push({ k: 'P' + p, tec: r ? r.aciertos / Math.max(1, r.total) : null, voz: vz === null ? null : Math.min(1, vz / 1.5), comp: compP(L), nota: `Práctica ${p}${L.length ? ` (S${L[0].semana}–S${L[L.length - 1].semana})` : ''}${r ? ` · quiz ${r.aciertos}/${r.total}` : ' · sin quiz de misión'}${vz !== null ? ` · voz ${v1(vz)}/clase` : ''}` }); });
+  return { m, timido, flojo, vIni, vFin, cIni, cFin, habla, trab, rIni: sem(ini), rFin: sem(fin), stk: (STK[x.j.id] || []).length, serie };
 }
 const pc = v => v === null || v === undefined ? '—' : Math.round(v * 100) + '%';
 const v1 = v => v === null || v === undefined ? '—' : (Math.round(v * 10) / 10).toFixed(1);
+const EVO_SER = [['tec', 'Nivel técnico', '#6f3cc3'], ['voz', 'Habla en clase', '#0f8b8d'], ['comp', 'Cumple con su parte', '#1d6fd6']];
+function evoChart(S) {
+  const W = 900, H = 240, L = 40, Rr = 20, T = 16, B = 34, X = i => L + (S.length === 1 ? (W - L - Rr) / 2 : i * (W - L - Rr) / (S.length - 1)), Y = v => T + (1 - v) * (H - T - B);
+  let g = [0, 0.5, 0.7, 1].map(v => `<line x1="${L}" x2="${W - Rr}" y1="${r1(Y(v))}" y2="${r1(Y(v))}" stroke="${v === 0.7 ? '#b9a6e3' : v ? '#edf0f6' : '#b7bfd3'}" ${v === 0.7 ? 'stroke-dasharray="4 4"' : ''}/><text x="${L - 6}" y="${r1(Y(v))}" text-anchor="end" dominant-baseline="middle" class="ax">${v * 100}%</text>`).join('');
+  g += `<text x="${W - Rr}" y="${r1(Y(0.7) - 6)}" text-anchor="end" class="ax" style="fill:#8a6fc9">meta 70%</text>`;
+  g += S.map((e, i) => `<text x="${r1(X(i))}" y="${H - 12}" text-anchor="middle" class="ax" style="font-weight:800">${e.k}</text>`).join('');
+  EVO_SER.forEach(([k, , c]) => { let d = '', pen = false; S.forEach((e, i) => { if (e[k] === null || e[k] === undefined) { pen = false; return; } d += `${pen ? 'L' : 'M'}${r1(X(i))},${r1(Y(e[k]))} `; pen = true; });
+    g += `<path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>` + S.map((e, i) => e[k] === null || e[k] === undefined ? '' : `<circle cx="${r1(X(i))}" cy="${r1(Y(e[k]))}" r="5" fill="${c}" stroke="#fff" stroke-width="2"/>`).join(''); });
+  g += S.map((e, i) => `<rect x="${r1(X(i) - 30)}" y="${T}" width="60" height="${H - T - B}" fill="transparent" data-tip="${esc(e.nota + '\n' + EVO_SER.map(([k, t]) => `${t}: ${e[k] === null || e[k] === undefined ? '—' : Math.round(e[k] * 100) + '%'}`).join('\n'))}"/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="svg" role="img" aria-label="Evolución por misión">${g}</svg>`;
+}
 function evoHTML(x) {
-  const e = x.evo, m = e.m, rol = x.j.rol_consultora, af = m && rol && m.afinidad ? m.afinidad[rol] : null;
-  const com = m ? Number(m.comunicacion) : null, voz0 = com === null ? '' : com <= 33 ? '🤫 Reservado' : com >= 67 ? '🗣 Le gusta hablar' : '💬 Intermedio';
-  const base = `<div class="evo0">${misChips(x)}</div>` + (m ? `<div class="evo0"><span>📅 ${new Date(m.enviado).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' })}</span><span>🧠 Diagnóstico técnico ${Math.round(m.tecnico)}%</span><span>${voz0} (${Math.round(com)}%)</span><span>${Number(m.intentos_escape) ? `🫠 Intentó escapar del reto ${m.intentos_escape} ${Number(m.intentos_escape) === 1 ? 'vez' : 'veces'}` : '😈 Eligió el reto a la primera'}</span>${rol ? `<span>🎯 ${esc(rol)}${af !== null && af !== undefined ? ` · afinidad ${Math.round(af)}%` : ''}</span>` : ''}</div>`
-    : '<div class="evo0"><span style="background:#ffe4e4;color:#b02a2a">⚠ Aún no hace la Misión 0: la comparación usa solo sus semanas de clase</span></div>');
-  const tarjeta = (titulo, a, b, fmt, unidad, vd, nota) => `<div class="evc ${vd[0]}"><h5>${titulo}</h5><div class="ft"><i>${e.rIni || 'inicio'}</i><b>${fmt(a)}</b><i>→ ${e.rFin || 'ahora'}</i><b>${fmt(b)}</b><i>${unidad}</i></div><div class="vd">${{ ok: '✅', sube: '📈', mal: '⚠️', pend: '⏳' }[vd[0]]} ${vd[1]}</div><small>${nota}</small></div>`;
-  const so2 = x.comp.SO2;
-  return `<div class="pbox ancho2"><h4>🎖️ Evolución desde la Misión 0 <small>(primeras 3 semanas vs. últimas 3)</small></h4>${base}<div class="evo">
-    ${tarjeta(`🗣 ¿Habla en clase?${e.timido ? ' <small style="display:inline">· meta: que el tímido hable</small>' : ''}`, e.vIni, e.vFin, v1, 'voz/clase', e.habla, 'Voz = aciertos en el Juego del Miedo + participaciones voluntarias + participación en el grupal. 1.5 o más por clase = participa.')}
-    ${tarjeta(`💪 ¿Cumple con su parte?${e.flojo ? ' <small style="display:inline">· meta: que trabaje</small>' : ''}`, e.cIni, e.cFin, pc, 'compromiso', e.trab, `Laboratorios entregados, asistencia, sin faltas en el grupal ni strikes${e.stk ? ` (tiene ${e.stk} strike${e.stk > 1 ? 's' : ''})` : ''}. 80% o más = cumple.`)}
-    ${tarjeta('🧠 Nivel técnico', m ? Number(m.tecnico) / 100 : null, so2, pc, 'logro', !m || so2 === null ? ['pend', m ? 'Aún sin notas técnicas' : 'Sin diagnóstico inicial'] : so2 - m.tecnico / 100 >= 0.1 ? ['ok', 'Creció desde el diagnóstico'] : so2 >= 0.7 ? ['ok', 'Mantiene buen nivel'] : ['mal', 'No despega'], 'Diagnóstico técnico de la Misión 0 vs. su competencia SO2 actual (laboratorios + conocimiento técnico y análisis en el grupal).')}
-  </div></div>`;
+  const e = x.evo, m = e.m, so2 = x.comp.SO2;
+  const tec = !m || so2 === null ? ['pend', m ? 'Aún sin notas técnicas' : 'Sin diagnóstico inicial'] : so2 - m.tecnico / 100 >= 0.1 ? ['ok', 'Creció desde el diagnóstico'] : so2 >= 0.7 ? ['ok', 'Mantiene buen nivel'] : ['mal', 'No despega'];
+  const ico = v => ({ ok: '✅', sube: '📈', mal: '⚠️', pend: '⏳' })[v[0]];
+  const ver = (t, v, meta) => `<span class="evv ${v[0]}">${ico(v)} <b>${t}:</b> ${esc(v[1])}${meta ? ` <small>· ${meta}</small>` : ''}</span>`;
+  return `<div class="pbox ancho2"><h4>📈 Evolución desde la Misión 0 <small>(por misión: Misión 0 y cada práctica · pasa el mouse por un punto)</small></h4>
+    <div class="evo0">${misChips(x)}</div>
+    <div class="lg">${EVO_SER.map(([, t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}<span><i class="dash" style="border-color:#b9a6e3"></i>Meta 70%</span></div>
+    ${evoChart(e.serie)}
+    <div class="evvs">${ver('Habla', e.habla, e.timido ? 'meta: que el tímido hable' : '')}${ver('Cumple', e.trab, e.flojo ? 'meta: que trabaje' : '')}${ver('Técnico', tec, '')}</div>
+    <p class="help" style="margin:4px 0 0">Nivel técnico = diagnóstico de la Misión 0 y luego % de aciertos del quiz de cada misión · Habla = voz promedio por clase (1.5 = 100%); en la Misión 0 es su comunicación autodeclarada · Cumple = laboratorios entregados, asistencia, sin faltas ni strikes.</p></div>`;
+}
+// ---------- Meta de XP: cuánto lleva vs. lo esperado ----------
+function metaChart(x) {
+  const s = x.sem.slice().sort((a, b) => a.s - b.s); if (!s.length) return '<div class="vac2">Aún no hay semanas registradas.</div>';
+  const meta = Number(CFG.MetaXPSemana) || 8; let ca = 0, cc = 0; const P = s.map((e, i) => { ca += e.t; cc += e.cl; return { s: e.s, al: ca, cl: cc, mt: meta * (i + 1), t: e.t }; });
+  const W = 900, H = 230, L = 40, Rr = 20, T = 16, B = 30, hi = Math.max(...P.map(p => Math.max(p.al, p.cl, p.mt)), 1), X = i => L + (P.length === 1 ? (W - L - Rr) / 2 : i * (W - L - Rr) / (P.length - 1)), Y = v => T + (hi - Math.max(0, v)) * (H - T - B) / hi;
+  const tk = [0, Math.round(hi / 2), Math.round(hi)];
+  let g = tk.map(v => `<line x1="${L}" x2="${W - Rr}" y1="${r1(Y(v))}" y2="${r1(Y(v))}" stroke="${v ? '#edf0f6' : '#b7bfd3'}"/><text x="${L - 6}" y="${r1(Y(v))}" text-anchor="end" dominant-baseline="middle" class="ax">${v}</text>`).join('');
+  g += P.map((p, i) => `<text x="${r1(X(i))}" y="${H - 10}" text-anchor="middle" class="ax">S${p.s}</text>`).join('');
+  const path = k => P.map((p, i) => `${i ? 'L' : 'M'}${r1(X(i))},${r1(Y(p[k]))}`).join(' ');
+  g += `<path d="${path('mt')} L${r1(X(P.length - 1))},${r1(Y(0))} L${r1(X(0))},${r1(Y(0))} Z" fill="#2f7d16" fill-opacity=".06"/><path d="${path('mt')}" fill="none" stroke="#2f7d16" stroke-width="2" stroke-dasharray="6 4"/>`;
+  g += `<path d="${path('cl')}" fill="none" stroke="${C_CL}" stroke-width="2" stroke-dasharray="3 4"/>`;
+  g += `<path d="${path('al')}" fill="none" stroke="${C_AL}" stroke-width="3"/>` + P.map((p, i) => `<circle cx="${r1(X(i))}" cy="${r1(Y(p.al))}" r="4.5" fill="${p.al >= p.mt ? '#2f7d16' : C_AL}" stroke="#fff" stroke-width="2"/>`).join('');
+  g += P.map((p, i) => `<rect x="${r1(X(i) - 14)}" y="${T}" width="28" height="${H - T - B}" fill="transparent" data-tip="${esc(`Hasta S${p.s}: lleva ${r1(p.al)} XP · meta ${r1(p.mt)} · clase ${r1(p.cl)}\nEsa semana sumó ${r1(p.t)} (meta semanal ${meta})`)}"/>`).join('');
+  const u = P[P.length - 1], pct = Math.round(100 * u.al / Math.max(1, u.mt)), falt = Math.max(0, u.mt - u.al);
+  return `<div class="metak"><b class="${pct >= 100 ? 'ok' : pct >= 70 ? 'mid' : 'mal'}">${pct}%</b><span>de su meta de XP (${r1(u.al)} de ${r1(u.mt)})${falt ? ` · le faltan <b>${r1(falt)}</b> XP para ponerse al día` : ' · ✅ va al día o adelantado'}</span></div>
+    <svg viewBox="0 0 ${W} ${H}" class="svg" role="img" aria-label="XP acumulado frente a la meta">${g}</svg>`;
+}
+// ---------- Competencias del sílabo en radar: alumno vs. meta 70% vs. clase ----------
+function compRadar(x) {
+  const ks = COMP.map(c => c[0]), N = ks.length, W = 420, cx = 210, cy = 170, R = 115, ang = i => -Math.PI / 2 + i * 2 * Math.PI / N;
+  const pt = (v, i) => [cx + R * Math.min(1, Math.max(0, v)) * Math.cos(ang(i)), cy + R * Math.min(1, Math.max(0, v)) * Math.sin(ang(i))];
+  const poly = vals => vals.map((v, i) => pt(v ?? 0, i).map(r1).join(',')).join(' ');
+  const todos = Object.values(RES), cl = ks.map(k => { const v = todos.map(t => t.comp[k]).filter(v => v !== null && v !== undefined); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; }), al = ks.map(k => x.comp[k]);
+  let g = [0.25, 0.5, 0.75, 1].map(f => `<polygon points="${poly(Array(N).fill(f))}" fill="none" stroke="#dde2ee"/>`).join('');
+  g += ks.map((k, i) => { const [a, b] = pt(1, i), lx = cx + R * 1.2 * Math.cos(ang(i)), ly = cy + R * 1.14 * Math.sin(ang(i)); return `<line x1="${cx}" y1="${cy}" x2="${r1(a)}" y2="${r1(b)}" stroke="#dde2ee"/><text x="${r1(lx)}" y="${r1(ly)}" text-anchor="middle" dominant-baseline="middle" class="ax" style="font-weight:800;font-size:13px">${k}</text>`; }).join('');
+  g += `<polygon points="${poly(Array(N).fill(0.7))}" fill="#2f7d16" fill-opacity=".05" stroke="#2f7d16" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+  g += `<polygon points="${poly(cl)}" fill="none" stroke="${C_CL}" stroke-width="2" stroke-dasharray="3 4"/>`;
+  g += `<polygon points="${poly(al)}" fill="${C_AL}" fill-opacity=".25" stroke="${C_AL}" stroke-width="2.5"/>`;
+  g += al.map((v, i) => { const [a, b] = pt(v ?? 0, i); return `<circle cx="${r1(a)}" cy="${r1(b)}" r="4" fill="${v === null ? '#fff' : (v >= 0.7 ? '#2f7d16' : C_AL)}" stroke="${C_AL}" stroke-width="2"/><circle cx="${r1(a)}" cy="${r1(b)}" r="16" fill="transparent" data-tip="${esc(`${ks[i]} · ${COMP[i][1]}\nAlumno: ${v === null ? 'sin datos' : Math.round(v * 100) + '%'} · meta 70% · clase ${Math.round(cl[i] * 100)}%`)}"/>`; }).join('');
+  const logradas = al.filter(v => v !== null && v >= 0.7).length, conDatos = al.filter(v => v !== null).length;
+  return `<div class="lg"><span><i style="background:${C_AL}"></i>Alumno</span><span><i class="dash" style="border-color:#2f7d16"></i>Meta 70% (Logrado)</span><span><i class="dash" style="border-color:${C_CL}"></i>Promedio clase</span></div>
+    <svg viewBox="0 0 ${W} 340" class="svg" role="img" aria-label="Competencias del sílabo">${g}</svg>
+    <div class="metak" style="justify-content:center"><b class="${logradas === N ? 'ok' : logradas >= N / 2 ? 'mid' : 'mal'}">${logradas}/${conDatos || N}</b><span>competencias en meta (70% o más)</span></div>`;
 }
 function verSeguimiento() {
   const todos = Object.values(RES), tim = todos.filter(x => x.evo.timido), flo = todos.filter(x => x.evo.flojo), sinM = todos.filter(x => !x.evo.m).length;
@@ -563,11 +618,12 @@ async function elegir(id) {
       <div class="chart"><h4>Fortalezas por actividad</h4><div class="lg"><span><i style="background:${C_AL}"></i>Alumno</span><span><i class="dash" style="border-color:${C_CL}"></i>Promedio clase</span></div>${radar(id)}</div>
       <div class="chart"><h4>Mis habilidades <small>(lo que ve el alumno en su perfil)</small></h4><div class="lg"><span><i style="background:${C_AL}"></i>Alumno</span><span><i class="dash" style="border-color:${C_CL}"></i>Promedio clase</span></div><div id="skPanel"><div class="vac2">Cargando…</div></div></div>
       <div class="chart ancho2"><h4>Puntos por semana</h4><div class="lg"><span><i style="background:${C_AL}"></i>Alumno</span><span><i class="dash" style="border-color:${C_CL}"></i>Promedio clase</span></div>${linea(x)}</div>
+      <div class="chart ancho2"><h4>🎯 Meta de XP: cómo va <small>(XP acumulado vs. meta de ${Number(CFG.MetaXPSemana) || 8} XP por semana)</small></h4><div class="lg"><span><i style="background:${C_AL}"></i>Alumno (acumulado)</span><span><i class="dash" style="border-color:#2f7d16"></i>Meta</span><span><i class="dash" style="border-color:${C_CL}"></i>Promedio clase</span></div>${metaChart(x)}</div>
       <div class="chart ancho2"><h4>Voz por semana <small>(cuánto habló: aciertos + voluntarias + participación grupal)</small></h4>${barras(x)}</div>
     </div>
     <div class="alin">
       <div class="pbox"><h4>Logro por unidad del sílabo <small>(nota de la práctica de cada unidad)</small></h4><div class="unds">${UNIDADES.map(([p, r, t], i) => { const v = x.und[i], [lv, cl] = nivelLogro(v); return `<div class="und ${cl}"><small>Unidad ${r}</small><b>${esc(tituloU(r))}</b><div class="ubar"><i class="${cl}" style="width:${v === null ? 0 : v * 100}%"></i></div><span>${v === null ? 'Aún no inicia' : r2(v * 20) + ' / 20 · ' + lv}</span></div>`; }).join('')}</div></div>
-      <div class="pbox"><h4>Competencias del sílabo y objetivos formativos <small>(calidad de lo hecho hasta hoy · meta: 70% = Logrado)</small></h4><div class="avciclo" title="Cuánto del ciclo ya pasó: las competencias se miden sobre lo que ya se hizo"><span>Avance del ciclo: semana ${ACT} de ${TOT_SEM()}</span><div class="ubar"><i style="width:${Math.min(100, Math.round(100 * ACT / TOT_SEM()))}%;background:#6f3cc3"></i></div><b>${Math.min(100, Math.round(100 * ACT / TOT_SEM()))}%</b></div><div class="comps">${COMP.map(([k, t, d]) => { const v = x.comp[k], [lv, cl] = nivelLogro(v); return `<div class="comp" data-tip="${esc(d)}"><span class="ck ${k.startsWith('SO') ? 'so' : 'tr'}">${k}</span><span class="ct">${esc(t)}</span><div class="cbar"><i class="${cl}" style="width:${v === null ? 0 : Math.round(v * 100)}%"></i><em style="left:70%"></em></div><b class="${cl}">${v === null ? '—' : Math.round(v * 100) + '%'}</b><small class="${cl}">${lv}</small></div>`; }).join('')}</div></div>
+      <div class="pbox"><h4>Competencias del sílabo y objetivos formativos <small>(calidad de lo hecho hasta hoy · meta: 70% = Logrado)</small></h4><div class="avciclo" title="Cuánto del ciclo ya pasó: las competencias se miden sobre lo que ya se hizo"><span>Avance del ciclo: semana ${ACT} de ${TOT_SEM()}</span><div class="ubar"><i style="width:${Math.min(100, Math.round(100 * ACT / TOT_SEM()))}%;background:#6f3cc3"></i></div><b>${Math.min(100, Math.round(100 * ACT / TOT_SEM()))}%</b></div>${compRadar(x)}<details class="compdet"><summary>Ver el detalle por competencia</summary><div class="comps">${COMP.map(([k, t, d]) => { const v = x.comp[k], [lv, cl] = nivelLogro(v); return `<div class="comp" data-tip="${esc(d)}"><span class="ck ${k.startsWith('SO') ? 'so' : 'tr'}">${k}</span><span class="ct">${esc(t)}</span><div class="cbar"><i class="${cl}" style="width:${v === null ? 0 : Math.round(v * 100)}%"></i><em style="left:70%"></em></div><b class="${cl}">${v === null ? '—' : Math.round(v * 100) + '%'}</b><small class="${cl}">${lv}</small></div>`; }).join('')}</div></details></div>
     </div>
     <div class="pfila">
       <div class="pbox ancho2"><h4>Insignias <small>(${x.ins.filter(i => i[4]).length} de ${x.ins.length} · las grises aún no las gana)</small></h4><div class="dins">${x.ins.map(i => insMini(i)).join('')}</div></div>
