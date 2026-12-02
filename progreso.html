@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Progreso</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612012236">
+<link rel="stylesheet" href="assets/app.css?v=202612012241">
 <style>
 .evo{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .evo0{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -85,9 +85,9 @@ details.mis[open]>summary{margin-bottom:10px}
 <div class="modal hide" id="mIns" onclick="if (event.target === this) cerrarIns()"><div class="box plain det"><div class="dethead"><h2 class="pix" style="color:var(--navy)">INSIGNIAS DEL AULA</h2><button class="sbtn" onclick="cerrarIns()">✕ Cerrar</button></div><div id="mInsCuerpo" style="width:100%"></div></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612012236"></script>
-<script src="assets/insignias.js?v=202612012236"></script>
-<script src="assets/comun.js?v=202612012236"></script>
+<script src="assets/config.js?v=202612012241"></script>
+<script src="assets/insignias.js?v=202612012241"></script>
+<script src="assets/comun.js?v=202612012241"></script>
 <script>
 const C_AL = '#6f3cc3', C_CL = '#e0742a';
 const CAT = [['jm', 'Juego del Miedo'], ['gr', 'Trabajo grupal'], ['lab', 'Laboratorio'], ['foro', 'Foro'], ['quiz', 'Quiz'], ['kah', 'Kahoot']];
@@ -350,25 +350,33 @@ function misionesSem(id) {
     const cl = DET.filter(o => o.semana === d.semana).map(misionSem).filter(Boolean), prom = cl.length ? cl.reduce((a, b) => a + b.af, 0) / cl.length : null;
     return { s: d.semana, tema: SEMS[d.semana]?.tema || d.tema || 'Semana ' + d.semana, ...m, clase: prom, aus: d.asistencia === 'Ausente' }; }).filter(Boolean);
 }
-// Cada misión es su propia sección plegable (recuerda cuáles dejaste abiertas)
-let MISOPEN = {}; try { MISOPEN = JSON.parse(localStorage.getItem('sisope_mis2') || '{}'); } catch (e) {}
-function misToggle(el) { MISOPEN[el.dataset.k] = el.open; el.querySelector('.mtog').textContent = el.open ? 'Contraer ▲' : 'Expandir ▼'; try { localStorage.setItem('sisope_mis2', JSON.stringify(MISOPEN)); } catch (e) {} }
-const seccionMis = (k, titulo, resumen, cuerpo, cls = '') => { const op = MISOPEN[k] ?? false;
-  return `<details class="pbox ancho2 mis ${cls}" data-k="${k}" ${op ? 'open' : ''} ontoggle="misToggle(this)"><summary><h4>${titulo} <small>${resumen}</small></h4><span class="mtog">${op ? 'Contraer ▲' : 'Expandir ▼'}</span></summary>${cuerpo}</details>`; };
+// Misiones en pestañas: Misión 0 · Misión 1..4 · Afinidad por tema (recuerda la última pestaña)
+let MISTAB = ''; try { MISTAB = localStorage.getItem('sisope_mistab') || ''; } catch (e) {}
+function misTab(k) { MISTAB = k; try { localStorage.setItem('sisope_mistab', k); } catch (e) {} document.querySelectorAll('.mtabs button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); document.querySelectorAll('.mtpane').forEach(p => p.classList.toggle('hide', p.dataset.k !== k)); }
 function misionesHTML(x) {
   const L = misionesSem(x.j.id), ord = L.slice().sort((a, b) => b.af - a.af), m0 = M0[x.j.id], rol = x.j.rol_consultora, sug = sugerenciaRol(x);
   const prom = L.length ? L.reduce((a, b) => a + b.af, 0) / L.length : null;
   const top0 = m0 && m0.afinidad ? Object.entries(m0.afinidad).sort((a, b) => b[1] - a[1])[0] : null;
-  let out = sug ? `<div class="m0alerta ancho2">💡 <b>Sugerencia: cambiar de rol.</b> En sus dos últimas misiones rindió mejor en preguntas de <b>${esc(sug)}</b> que en las de su rol actual (${esc(rol)}). La decisión es tuya.</div>` : '';
-  out += seccionMis('m0', '🎯 Misión 0 · examen de entrada', m0 ? `· diagnóstico ${Math.round(m0.tecnico)}% · comunicación ${Math.round(m0.comunicacion)}%${top0 ? ` · más afín: ${esc(top0[0])}` : ''}` : '· ⏳ aún no la rinde', m0HTML(x), m0 ? '' : 'pend');
-  const RQ = Object.fromEntries(rolesQuiz(x.j.id).map(r => [r.p, r]));
+  const RQ = Object.fromEntries(rolesQuiz(x.j.id).map(r => [r.p, r])), tabs = [];
+  // [clave, etiqueta de la pestaña, clase (ok/mal/pend), resumen, contenido]
+  tabs.push(['m0', '🎯 Misión 0', m0 ? (m0.tecnico >= 70 ? 'ok' : m0.tecnico >= 50 ? 'mid' : 'mal') : 'pend', m0 ? `${Math.round(m0.tecnico)}%` : '⏳',
+    m0HTML(x)]);
   misEstado(x).forEach(e => { const r = MQR.find(q => q.jugador_id === x.j.id && q.practica === e.p), R = RQ[e.p];
-    if (r) out += seccionMis('m' + e.p, `🎖️ Misión ${e.p} · Práctica ${e.p}`, `· ${r.aciertos}/${r.total} (${Math.round(100 * r.aciertos / Math.max(1, r.total))}%)${r.tarde ? ' · tarde' : ''}${R?.fugas ? ' · ⚠️ salió ' + R.fugas : ''}${R?.top ? (R.top === rol ? ' · ✅ rinde en su rol' : ' · 🔄 mejor como ' + esc(R.top)) : ''}`, misionNHTML(x, r), Math.round(100 * r.aciertos / Math.max(1, r.total)) < 50 ? 'baja' : '');
-    else out += `<div class="pbox ancho2 mis misp ${e.cls}"><h4>${e.ico} Misión ${e.p} · Práctica ${e.p} <small>· ${esc(e.txt.replace(/^Misión \d+ ?·? ?/, ''))}</small></h4></div>`; });
-  out += seccionMis('af', '📚 Afinidad por tema', L.length ? `· promedio ${Math.round(prom * 100)}%${ord.slice(-3).filter(t => t.af < 0.7).length ? ' · reforzar: ' + ord.slice(-3).reverse().filter(t => t.af < 0.7).map(t => 'S' + t.s).join(', ') : ''}` : '· sin datos aún',
+    if (r) { const pct = Math.round(100 * r.aciertos / Math.max(1, r.total));
+      tabs.push(['m' + e.p, `🎖️ Misión ${e.p}`, pct >= 70 ? 'ok' : pct >= 50 ? 'mid' : 'mal', `${r.aciertos}/${r.total}`,
+        misionNHTML(x, r)]); }
+    else tabs.push(['m' + e.p, `${e.ico} Misión ${e.p}`, e.cls === 'mal' ? 'mal' : 'pend', e.ico === '🔒' ? 'bloq.' : e.ico === '⏳' ? 'abierta' : 'debe',
+      `<div class="vac2" style="padding:18px 4px">${esc(e.txt)}</div>`]); });
+  tabs.push(['af', '📚 Afinidad por tema', prom === null ? 'pend' : prom >= 0.7 ? 'ok' : prom >= 0.55 ? 'mid' : 'mal', prom === null ? '—' : Math.round(prom * 100) + '%',
     `<p class="help" style="margin:0 0 6px">Cada semana: rúbrica del trabajo grupal sobre 3 + % de aciertos del quiz de misión en las preguntas de esa semana, promediados.</p>` + (L.length ? afinidadChart(L) + `<div class="m0g" style="margin-top:8px"><div><div class="m0l">💚 Temas con más afinidad</div>${ord.slice(0, 3).map(t => `<span class="m0t ok" title="S${t.s}: ${Math.round(t.af * 100)}%">S${t.s} · ${esc(t.tema)}</span>`).join('')}</div>
-      <div><div class="m0l">🎯 Temas a reforzar</div>${ord.slice(-3).reverse().filter(t => t.af < 0.7).map(t => `<span class="m0t mal" title="S${t.s}: ${Math.round(t.af * 100)}%">S${t.s} · ${esc(t.tema)}</span>`).join('') || '<span class="vac2">Ninguno bajo 70% 🎉</span>'}</div></div>` : '<div class="vac2">Aún no hay trabajos grupales calificados ni preguntas del quiz ligadas a una semana.</div>'));
-  return out;
+      <div><div class="m0l">🎯 Temas a reforzar</div>${ord.slice(-3).reverse().filter(t => t.af < 0.7).map(t => `<span class="m0t mal" title="S${t.s}: ${Math.round(t.af * 100)}%">S${t.s} · ${esc(t.tema)}</span>`).join('') || '<span class="vac2">Ninguno bajo 70% 🎉</span>'}</div></div>` : '<div class="vac2">Aún no hay trabajos grupales calificados ni preguntas del quiz ligadas a una semana.</div>')]);
+  // Pestaña inicial: la última que miraste; si no, la última misión respondida
+  const act = tabs.some(t => t[0] === MISTAB) ? MISTAB : ([...tabs].reverse().find(t => /^m[1-4]$/.test(t[0]) && MQR.some(q => q.jugador_id === x.j.id && 'm' + q.practica === t[0]))?.[0] || 'm0');
+  return `${sug ? `<div class="m0alerta ancho2">💡 <b>Sugerencia: cambiar de rol.</b> En sus dos últimas misiones rindió mejor en preguntas de <b>${esc(sug)}</b> que en las de su rol actual (${esc(rol)}). La decisión es tuya.</div>` : ''}
+    <div class="pbox ancho2 mis"><h4>🎖️ Misiones</h4>
+      <div class="mtabs">${tabs.map(([k, t, c, r]) => `<button data-k="${k}" class="${c} ${k === act ? 'on' : ''}" onclick="misTab('${k}')">${t}<small>${r}</small></button>`).join('')}</div>
+      ${tabs.map(([k, , , , h]) => `<div class="mtpane ${k === act ? '' : 'hide'}" data-k="${k}">${h}</div>`).join('')}
+    </div>`;
 }
 function afinidadChart(L) {
   const W = 900, H = 210, Lm = 36, T = 12, B = 46, bw = Math.min(46, (W - Lm) / L.length - 10), X = i => Lm + 6 + i * (W - Lm) / L.length, Y = v => T + (1 - v) * (H - T - B);

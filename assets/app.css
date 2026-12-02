@@ -735,3 +735,10 @@ body.arena .pie{color:#8fa0bf}
 .metak{display:flex;align-items:center;gap:10px;margin:2px 0 6px}.metak b{font-size:26px;font-weight:900}.metak span{font-size:13px;color:var(--mute);font-weight:700}
 .metak b.ok{color:#2f7d16}.metak b.mid{color:#b07a00}.metak b.mal{color:#c8102e}
 .compdet{margin-top:8px}.compdet summary{cursor:pointer;font-weight:800;color:var(--navy);font-size:13px;padding:6px 0}
+/* Progreso: misiones en pestañas */
+.mtabs{display:flex;gap:6px;overflow-x:auto;border-bottom:2px solid var(--line);margin:6px 0 12px;padding-bottom:0}
+.mtabs button{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:48px;padding:8px 14px;border:2px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;background:#f4f6fb;font-weight:800;font-size:13px;color:var(--ink);cursor:pointer;margin-bottom:-2px;white-space:nowrap}
+.mtabs button small{font-size:12px;font-weight:800;border-radius:999px;padding:1px 8px;background:#eef1f7;color:var(--mute)}
+.mtabs button.ok small{background:#eef8ea;color:#24600f}.mtabs button.mid small{background:#fff4d6;color:#8a5a00}.mtabs button.mal small{background:#ffe4e4;color:#b02a2a}
+.mtabs button.on{background:#fff;border-color:var(--line);border-bottom:2px solid #fff;color:var(--navy);box-shadow:inset 0 3px 0 var(--navy)}
+.mtres{font-size:13px;font-weight:700;color:var(--mute);margin-bottom:6px}
