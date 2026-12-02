@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612012218">
+<link rel="stylesheet" href="assets/app.css?v=202612012220">
 <style>
 .entr{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;background:#0f1733;border:2px solid #2a3766;border-radius:14px;padding:14px;transition:border-color .15s,transform .15s}
 .entr:hover{border-color:var(--gold);transform:translateY(-2px)}
@@ -120,9 +120,9 @@ body.observador .who .cambiar{display:none}
 <div class="tip hide" id="tip"></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612012218"></script>
-<script src="assets/insignias.js?v=202612012218"></script>
-<script src="assets/comun.js?v=202612012218"></script>
+<script src="assets/config.js?v=202612012220"></script>
+<script src="assets/insignias.js?v=202612012220"></script>
+<script src="assets/comun.js?v=202612012220"></script>
 <script>
 let EQ = [], ENL = [], INSR = {}, EQST = null;
 // Insignias visibles en el ranking: solo las que NO dependen de notas (las de nota se ven únicamente en el perfil propio)
@@ -272,8 +272,8 @@ function pintarMedallas() {
 
 // ---------- Cálculo por semana (misma regla que la base) ----------
 function partes(d) {
-  const k = n(d.kahoot_pos), podio = SEMS[d.semana]?.kahoot_podio || 3, c = x => Number(CFG[x]);
-  const kah = !k || k >= 99 || d.asistencia === 'Ausente' ? 0 : k === 1 ? (c('KahootP1') || 2) : k === 2 ? (c('KahootP2') || 1) : k === 3 ? (c('KahootP3') || 0.5) : k <= podio ? (c('KahootExtra') || 0.5) : 0;
+  const k = n(d.kahoot_pos), podio = SEMS[d.semana]?.kahoot_podio || 3, c = (x, def) => (CFG[x] === undefined || CFG[x] === null || CFG[x] === '' ? def : Number(CFG[x]));
+  const kah = !k || k >= 99 || d.asistencia === 'Ausente' ? 0 : k === 1 ? c('KahootP1', 1) : k === 2 ? c('KahootP2', 0.5) : k === 3 ? c('KahootP3', 0) : k <= podio ? c('KahootExtra', 0) : 0;
   return { gr: n(d.gr_comunicacion) + n(d.gr_tecnico) + n(d.gr_analisis), lab: n(d.lab) + n(d.lab_bonus), quiz: n(d.quiz), foro: n(d.foro_tecnico) + n(d.foro_analisis) + n(d.foro_bonus), kah, jm: n(d.jm_aciertos) * (c('JMAcierto') || 0.5) - n(d.jm_fallos) * (c('JMFallo') || 0.5), ext: n(d.extra) - n(d.falta) };
 }
 const voz = d => n(d.jm_aciertos) + n(d.part_vol) + (VOZ_GR[d.participacion_grupal] || 0);
