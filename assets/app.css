@@ -718,3 +718,9 @@ body.arena .pie{color:#8fa0bf}
 .mert{width:100%;border-collapse:collapse;font-size:13px}.mert th{font-size:18px;padding:6px;border-bottom:2px solid var(--line);white-space:nowrap}.mert th small{display:block;font-size:10px;color:var(--mute)}
 .mert th:first-child,.mert td:first-child{text-align:left;font-size:13px}.mert td{text-align:center;padding:6px;border-bottom:1px solid #edf0f6}.mert td small{display:block;color:var(--mute)}
 .mert tbody tr{cursor:pointer}.mert tbody tr:hover{background:#f4f6fb}.mert td.bajo{color:#c8102e;font-weight:800}
+
+/* Progreso en tablet: botón para volver del detalle a la lista */
+.volverl{display:none}
+@media(max-width:1000px){.volverl{display:block;position:sticky;top:6px;z-index:20;margin:0 0 12px auto;padding:10px 16px;border-radius:999px;border:2px solid var(--navy);background:#fff;color:var(--navy);font-weight:800;font-size:14px;box-shadow:0 4px 14px #0b255933;cursor:pointer}}
+/* Progreso en tablet/celular: la lista ya no queda pegada encima del detalle */
+@media(max-width:1000px){.plist{position:static;max-height:60vh}}
