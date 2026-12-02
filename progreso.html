@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Progreso</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612012209">
+<link rel="stylesheet" href="assets/app.css?v=202612012218">
 <style>
 .evo{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .evo0{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -59,6 +59,7 @@ details.mis[open]>summary{margin-bottom:10px}
       <input id="buscar" placeholder="Buscar nombre o alias">
       <button class="fbfil insb" onclick="verInsignias()">🏅 Insignias del aula</button>
       <button class="fbfil" onclick="verSeguimiento()">🎖️ ¿Hablan los tímidos? ¿Trabajan los flojos?</button>
+      <button class="fbfil" onclick="verMerito()">🏅 Mérito por medallas (para tus puntos extra)</button>
       <div class="plorden">Ordenados del más crítico al mejor</div>
       <div id="lista"><div class="empty">Cargando…</div></div>
     </aside>
@@ -80,12 +81,13 @@ details.mis[open]>summary{margin-bottom:10px}
   <textarea id="mPromptTxt" style="width:100%;min-height:420px;font-family:ui-monospace,monospace;font-size:12.5px;border:2px solid var(--line);border-radius:12px;padding:12px;box-sizing:border-box"></textarea>
   <button class="btn green" onclick="copiarPrompt()" style="align-self:flex-end">📋 Copiar prompt</button></div></div>
 <div class="modal hide" id="mSeg" onclick="if (event.target === this) this.classList.add('hide')"><div class="box plain det"><div class="dethead"><h2 class="pix" style="color:var(--navy)">SEGUIMIENTO DESDE LA MISIÓN 0</h2><button class="sbtn" onclick="$('#mSeg').classList.add('hide')">✕ Cerrar</button></div><div id="mSegCuerpo" style="width:100%"></div></div></div>
+<div class="modal hide" id="mMer" onclick="if (event.target === this) this.classList.add('hide')"><div class="box plain det"><div class="dethead"><h2 class="pix" style="color:var(--navy)">MÉRITO POR MEDALLAS</h2><button class="sbtn" onclick="$('#mMer').classList.add('hide')">✕ Cerrar</button></div><div id="mMerCuerpo" style="width:100%"><div class="vac2">Cargando…</div></div></div></div>
 <div class="modal hide" id="mIns" onclick="if (event.target === this) cerrarIns()"><div class="box plain det"><div class="dethead"><h2 class="pix" style="color:var(--navy)">INSIGNIAS DEL AULA</h2><button class="sbtn" onclick="cerrarIns()">✕ Cerrar</button></div><div id="mInsCuerpo" style="width:100%"></div></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612012209"></script>
-<script src="assets/insignias.js?v=202612012209"></script>
-<script src="assets/comun.js?v=202612012209"></script>
+<script src="assets/config.js?v=202612012218"></script>
+<script src="assets/insignias.js?v=202612012218"></script>
+<script src="assets/comun.js?v=202612012218"></script>
 <script>
 const C_AL = '#6f3cc3', C_CL = '#e0742a';
 const CAT = [['jm', 'Juego del Miedo'], ['gr', 'Trabajo grupal'], ['lab', 'Laboratorio'], ['foro', 'Foro'], ['quiz', 'Quiz'], ['kah', 'Kahoot']];
@@ -647,12 +649,32 @@ async function cargarSkills() {
   activarTips();
 }
 // ---------- Medallas ----------
+// Mérito = suma de pesos por medalla. Es solo una referencia: tú decides dónde y cuánto poner (bonus EP/EF, redondeo…)
+const MERITO = { kahoot: 2, cima: 2, estrella: 2, kahoot2: 1, kahoot3: 1, on_fire: 1, francotirador: 1, mentor: 2, idea: 2, investigador: 2, remontada: 2, relampago: 1, valiente: 2, companero: 2 };
+const MED_EXTRA = { kahoot2: ['🥈', 'Subcampeón Kahoot', '2do puesto en el Kahoot de la semana'], kahoot3: ['🥉', 'Podio Kahoot', '3er puesto en el Kahoot de la semana'] };
+const medInfo = t => MED_EXTRA[t] || medalla(t);
+const refBonus = m => m >= 20 ? 3 : m >= 12 ? 2 : m >= 6 ? 1 : 0;
+// v_medallas + 2do y 3er puesto del Kahoot (salen del registro de la semana)
+const podioKahoot = jid => DET.filter(d => d.jugador_id === jid && d.asistencia !== 'Ausente' && [2, 3].includes(Number(d.kahoot_pos))).map(d => ({ tipo: 'kahoot' + d.kahoot_pos, semana: d.semana, origen: 'auto' }));
+function meritoDe(lista) { const cnt = {}; lista.forEach(m => cnt[m.tipo] = (cnt[m.tipo] || 0) + 1); const mer = Object.entries(cnt).reduce((a, [t, c]) => a + (MERITO[t] ?? 1) * c, 0); return { cnt, mer }; }
 async function cargarMed() {
   const id = SEL, al = RES[id].j.alias, { data, error } = await sb.from('v_medallas').select('*').eq('alias', al).order('semana', { ascending: false });
   if (id !== SEL) return; if (error) { $('#medPanel').innerHTML = `<div class="vac2">Falta el SQL de medallas (${esc(error.message)})</div>`; return; }
-  const cnt = {}; (data || []).forEach(m => cnt[m.tipo] = (cnt[m.tipo] || 0) + 1);
-  $('#medPanel').innerHTML = (data || []).length ? `<div class="medres">${Object.entries(cnt).map(([t, c]) => `<span title="${esc(medalla(t)[2])}">${medalla(t)[0]} ${esc(medalla(t)[1])} <b>×${c}</b></span>`).join('')}</div>
-    <div class="medhist">${data.map(m => `<div><span>${medalla(m.tipo)[0]}</span><b>S${m.semana ?? '—'}</b> ${esc(medalla(m.tipo)[1])}${m.nota ? ` · <i>${esc(m.nota)}</i>` : ''}${m.origen === 'docente' ? ` <button class="x" title="Quitar" onclick="quitarMed(${m.id})">✕</button>` : ' <small>auto</small>'}</div>`).join('')}</div>` : '<div class="vac2">Aún no tiene medallas.</div>';
+  const L = [...(data || []), ...podioKahoot(id)].sort((a, b) => (b.semana || 0) - (a.semana || 0)), { cnt, mer } = meritoDe(L), rb = refBonus(mer);
+  $('#medPanel').innerHTML = L.length ? `<div class="merk"><div><b>${mer}</b><span>puntos de mérito</span></div><div><b>${rb ? '+' + rb : '—'}</b><span>referencia de bonus (tú decides dónde ponerlo)</span></div></div>
+    <div class="medres">${Object.entries(cnt).map(([t, c]) => `<span title="${esc(medInfo(t)[2])} · vale ${MERITO[t] ?? 1} de mérito">${medInfo(t)[0]} ${esc(medInfo(t)[1])} <b>×${c}</b> <small>= ${(MERITO[t] ?? 1) * c}</small></span>`).join('')}</div>
+    <div class="medhist">${L.map(m => `<div><span>${medInfo(m.tipo)[0]}</span><b>S${m.semana ?? '—'}</b> ${esc(medInfo(m.tipo)[1])}${m.nota ? ` · <i>${esc(m.nota)}</i>` : ''}${m.origen === 'docente' ? ` <button class="x" title="Quitar" onclick="quitarMed(${m.id})">✕</button>` : ' <small>auto</small>'}</div>`).join('')}</div>` : '<div class="vac2">Aún no tiene medallas.</div>';
+}
+async function verMerito() {
+  $('#mMer').classList.remove('hide'); $('#mMerCuerpo').innerHTML = '<div class="vac2">Cargando…</div>';
+  const { data, error } = await sb.from('v_medallas').select('alias, tipo, semana').eq('seccion_id', SECC.id);
+  if (error) { $('#mMerCuerpo').innerHTML = `<div class="vac2">Falta el SQL de medallas (${esc(error.message)})</div>`; return; }
+  const filas = Object.values(RES).map(x => { const L = [...(data || []).filter(m => m.alias === x.j.alias), ...podioKahoot(x.j.id)], { cnt, mer } = meritoDe(L); return { x, cnt, mer, n: L.length }; }).sort((a, b) => b.mer - a.mer || a.x.j.nombre.localeCompare(b.x.j.nombre));
+  const tipos = Object.keys(MERITO).filter(t => filas.some(f => f.cnt[t]));
+  const pf = x => x.nt?.pf ?? null;
+  $('#mMerCuerpo').innerHTML = `<p class="help" style="margin-top:0">Cada medalla suma <b>mérito</b> según su peso (pasa el mouse por el ícono). Nada se aplica solo: úsalo para decidir a quién y dónde dar puntos extra (Bonus EP/EF en <a href="examenes.html">Exámenes y bonus</a>). La <b>referencia</b> es una guía: 6–11 → +1 · 12–19 → +2 · 20+ → +3.</p>
+    <div style="overflow-x:auto"><table class="mert"><thead><tr><th>Alumno</th>${tipos.map(t => `<th title="${esc(medInfo(t)[1])} · vale ${MERITO[t]}">${medInfo(t)[0]}<small>${MERITO[t]}</small></th>`).join('')}<th>Medallas</th><th>Mérito</th><th>Referencia</th><th>PF actual</th></tr></thead>
+    <tbody>${filas.map(f => `<tr onclick="$('#mMer').classList.add('hide');elegir('${f.x.j.id}')"><td><b>${esc(f.x.j.nombre)}</b><small>${esc(f.x.j.alias)}</small></td>${tipos.map(t => `<td>${f.cnt[t] || ''}</td>`).join('')}<td>${f.n || '—'}</td><td><b>${f.mer}</b></td><td>${refBonus(f.mer) ? '<span class="mch ok">+' + refBonus(f.mer) + '</span>' : '—'}</td><td class="${pf(f.x) !== null && pf(f.x) < 10.5 ? 'bajo' : ''}">${pf(f.x) === null ? '—' : Number(pf(f.x)).toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 async function quitarMed(id) { if (!confirm('¿Quitar esta medalla?')) return; const { error } = await sb.from('medallas').delete().eq('id', id); if (error) { toast('No se quitó: ' + error.message, true); return; } cargarMed(); }
 
