@@ -705,3 +705,10 @@ body.arena .pie{color:#8fa0bf}
 .mch{display:inline-block;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;margin:0 6px 6px 0;background:#eef1f7;color:var(--ink)}
 .mch.ok{background:#eef8ea;color:#24600f}.mch.med{background:#fff4d6;color:#8a5a00}.mch.mal{background:#ffe4e4;color:#b02a2a}.mch.pend{background:#eef1f7;color:#55607a}
 .qmt td small{font-weight:700}
+
+/* Trabajo grupal: filtro por consultora (botones grandes para tablet) */
+.consf{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:4px 0 6px;align-items:center;position:sticky;top:0;z-index:5;background:var(--bg,#f4f6fb)}
+.consf .lbl{font-weight:800;color:var(--mute);white-space:nowrap;font-size:13px}
+.consf button{flex:none;min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid var(--line);background:#fff;font-weight:800;font-size:14px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.consf button small{background:#eef1f7;border-radius:999px;padding:1px 7px;margin-left:4px;font-size:11px;color:var(--mute)}
+.consf button.on{background:var(--navy);border-color:var(--navy);color:#fff}.consf button.on small{background:#ffffff33;color:#fff}

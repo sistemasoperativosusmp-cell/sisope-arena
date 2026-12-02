@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Trabajo grupal</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202611220947">
+<link rel="stylesheet" href="assets/app.css?v=202612012209">
 </head>
 <body>
 <header class="top">
@@ -15,6 +15,7 @@
 <nav class="tabs" id="nav"></nav>
 <main>
   <div class="grtipo"><label>Tipo de trabajo de esta semana <select id="tipo" onchange="cambiarTipo(this.value)"></select></label><span class="help" style="margin:0">Se guarda en el plan de la semana y se aplica a todas tus aulas. “Examen” o “—” = sin trabajo grupal.</span></div>
+  <div class="consf" id="consf"></div>
   <div class="grhead">
     <div>Alumno</div>
     <div>Participación <span class="nop">(voz para el radar, no da puntos)</span></div>
@@ -47,8 +48,8 @@
 </div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202611220947"></script>
-<script src="assets/comun.js?v=202611220947"></script>
+<script src="assets/config.js?v=202612012209"></script>
+<script src="assets/comun.js?v=202612012209"></script>
 <script>
 let SEM = 1, FILAS = [];
 const PART = [['Lideró', 'Lideró'], ['Apoyó', 'Apoyó'], ['Habló', 'Habló'], ['Intentando', 'Intentando'], ['No participó', 'No part.']];
@@ -112,11 +113,15 @@ async function alternarEtq(jid, nombre) {
   const { error } = await sb.from('observaciones').upsert({ jugador_id: jid, semana: SEM, etiquetas: nuevo }, { onConflict: 'jugador_id,semana' });
   if (error) { OBS[jid] = antes; if (ETQ_J === jid) $('#eEtq').innerHTML = etqHTML(jid); pintar(); toast('No se guardó la etiqueta: ' + error.message, true); }
 }
+let CSEL = (() => { try { return sessionStorage.getItem('sisope_gr_cons') || ''; } catch (e) { return ''; } })();
+function verCons(g) { CSEL = g; try { sessionStorage.setItem('sisope_gr_cons', g); } catch (e) {} pintar(); window.scrollTo({ top: $('#consf').offsetTop - 70, behavior: 'smooth' }); }
 function pintar() {
   if (!FILAS.length) { $('#grupos').innerHTML = `<div class="empty">No hay filas para la semana ${SEM}. Ve a <a href="docente.html">Inicio</a> y presiona "Iniciar / continuar semana".</div>`; return; }
   const grupos = {};
   FILAS.forEach(f => { const g = f.jugadores?.consultora || 'SIN CONSULTORA'; (grupos[g] = grupos[g] || []).push(f); });
-  $('#grupos').innerHTML = Object.keys(grupos).sort().map(g => {
+  const nombres = Object.keys(grupos).sort(); if (CSEL && !nombres.includes(CSEL)) CSEL = '';
+  $('#consf').innerHTML = `<span class="lbl">👥 Consultora que expone:</span>` + ['', ...nombres].map(g => `<button class="${g === CSEL ? 'on' : ''}" onclick='verCons(${JSON.stringify(g)})'>${g ? esc(g) + ` <small>${grupos[g].filter(f => f.asistencia !== 'Ausente').length}</small>` : 'Todas'}</button>`).join('');
+  $('#grupos').innerHTML = nombres.filter(g => !CSEL || g === CSEL).map(g => {
     const filas = grupos[g], pres = filas.filter(f => f.asistencia !== 'Ausente');
     const prom = pres.length ? pres.reduce((s, f) => s + total(f), 0) / pres.length : 0;
     return `<div class="grupo">

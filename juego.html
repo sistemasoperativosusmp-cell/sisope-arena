@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Juego del Miedo</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202611220947">
+<link rel="stylesheet" href="assets/app.css?v=202612012209">
 </head>
 <body>
 <header class="top">
@@ -27,7 +27,6 @@
       <label class="lbl" for="buscar">Buscar alumno</label>
       <input id="buscar" placeholder="Nombre, apellido o alias">
       <button class="sbtn dark" id="btnMudos">Solo los que no han hablado</button>
-      <button class="sbtn gold" id="btnTarde">Registrar llegada tarde</button>
       <button class="sbtn" id="btnTodos">Seleccionar a todos los presentes</button>
       <button class="sbtn" id="btnDeshacer">Deshacer último</button>
     </aside>
@@ -42,7 +41,7 @@
       <div><span class="ab et mini2" style="display:inline-flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1b2340" stroke-width="2"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span><p><b>Etiquetas</b> (Mudo, Flojo, Proactivo…). Solo las ves tú; no afectan la nota.</p></div>
       <div><span class="tag rojo">Sin hablar</span> <span class="tag">Voz 2</span><p><b>Voz</b> = aciertos + participaciones voluntarias + participación en el trabajo grupal (Lideró 3 · Apoyó 2 · Habló 1 · Intentando 0.5). En rojo: aún no habla hoy.</p></div>
       <div><span class="tag xp">✓2 · ✗1</span><p>Cuántas veces acertó y cuántas no contestó hoy.</p></div>
-      <div><span class="fila aus" style="padding:2px 8px;border:0;display:inline-block;background:#eee;border-radius:6px;font-weight:800;font-size:12px">AUSENTE</span><p>En gris: no participa ni sale en el sorteo. Si llega, usa <b>Registrar llegada tarde</b>.</p></div>
+      <div><span class="fila aus" style="padding:2px 8px;border:0;display:inline-block;background:#eee;border-radius:6px;font-weight:800;font-size:12px">AUSENTE</span><p>En gris: no participa ni sale en el sorteo. Si llega tarde, márcalo en <b>Inicio → Asistencia</b>.</p></div>
       <div><span class="ab med mini2" style="display:inline-flex;align-items:center;justify-content:center">🏅</span><p><b>Medallas:</b> otórgale una (⭐ Estrella, 🤝 Mentor, 🦁 Valiente…). 🔥 On fire, 🏔️ En la cima y 🎯 Francotirador se ganan solas. El alumno las ve en su Arena.</p></div>
       <div><span class="tag" style="background:var(--ink);color:#fff">Deshacer</span><p>Revierte el último toque (o la última acción en grupo) que hiciste en esta pantalla.</p></div>
     </div>
@@ -102,8 +101,8 @@
 
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202611220947"></script>
-<script src="assets/comun.js?v=202611220947"></script>
+<script src="assets/config.js?v=202612012209"></script>
+<script src="assets/comun.js?v=202612012209"></script>
 <script>
 let DEUDA = {}, SEM = 1, FILAS = [], ETQ = [], OBS = {}, RADAR = {}, PA = 0.5, PF = 0.5, soloMudos = false, PILA = [], ELEGIDOS = new Set(), SEL = new Set(), VIC = null, ETQ_ALUMNO = null;
 const num = n => Number(n || 0);
@@ -303,7 +302,6 @@ $('#btnVictima').onclick = elegirVictima;
 $('#vOtra').onclick = elegirVictima;
 $('#btnDeshacer').onclick = deshacer;
 $('#btnTodos').onclick = selTodos;
-$('#btnTarde').onclick = abrirTarde;
 $('#buscar').oninput = pintar;
 $('#btnMudos').onclick = () => { soloMudos = !soloMudos; $('#btnMudos').classList.toggle('on', soloMudos); $('#btnMudos').textContent = soloMudos ? 'Ver a todos' : 'Solo los que no han hablado'; pintar(); };
 document.querySelectorAll('#mVictima .big3 button').forEach(b => b.onclick = () => sumar([VIC], b.dataset.campo, 1));
