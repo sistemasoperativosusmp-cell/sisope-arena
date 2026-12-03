@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612012241">
+<link rel="stylesheet" href="assets/app.css?v=202612030606">
 <style>
 .entr{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;background:#0f1733;border:2px solid #2a3766;border-radius:14px;padding:14px;transition:border-color .15s,transform .15s}
 .entr:hover{border-color:var(--gold);transform:translateY(-2px)}
@@ -34,6 +34,7 @@ body.observador .who .cambiar{display:none}
   <div id="recordatorios"></div>
   <div id="mision0"></div>
   <div id="quizmis"></div>
+  <div id="duelos"></div>
   <!-- A1 · RANKING -->
   <section class="vista" id="v-ranking">
     <div class="acol">
@@ -120,9 +121,9 @@ body.observador .who .cambiar{display:none}
 <div class="tip hide" id="tip"></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612012241"></script>
-<script src="assets/insignias.js?v=202612012241"></script>
-<script src="assets/comun.js?v=202612012241"></script>
+<script src="assets/config.js?v=202612030606"></script>
+<script src="assets/insignias.js?v=202612030606"></script>
+<script src="assets/comun.js?v=202612030606"></script>
 <script>
 let EQ = [], ENL = [], INSR = {}, EQST = null;
 // Insignias visibles en el ranking: solo las que NO dependen de notas (las de nota se ven únicamente en el perfil propio)
@@ -184,7 +185,7 @@ async function refrescar() {
     YO ? sb.rpc('insignias_ranking', { p_seccion: YO.seccion_id }) : { data: [] },
     YO ? (OBS ? sb.rpc('ver_eq_estado', { p_jugador: YO.id }) : sb.rpc('eq_mi_estado')) : { data: null }
   ]);
-  EQST = q[9].error ? null : q[9].data; pintarMision0(); pintarQuizMis();
+  EQST = q[9].error ? null : q[9].data; pintarMision0(); pintarQuizMis(); pintarDuelos();
   INSR = q[8].error ? {} : Object.fromEntries((q[8].data || []).map(x => [x.alias, x.insignias || []]));
   EQ = q[6].error ? [] : q[6].data || []; ENL = q[7].error ? [] : q[7].data || []; pintarEnlaces();
   const yoEq = EQ.find(x => x.es_yo); if (YO && yoEq) YO.rol_consultora = yoEq.rol_consultora;
@@ -398,6 +399,16 @@ function guardarEditor(caja, campo) {
 const ROLES = ['Sales Specialist', 'Preventa', 'Arquitecto', 'Implementador / Project Manager'];
 const titulo = t => String(t).toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()), nombreCorto = nm => { const [ap, no] = String(nm).split(','); return no ? `${titulo(no.trim())} ${titulo(ap.trim())}` : titulo(nm); };
 // ---------- Misión 0, reportes y strikes (los roles los asigna la docente) ----------
+async function pintarDuelos() {
+  const el = $('#duelos'); if (!el) return; if (!YO || OBS) { el.innerHTML = ''; return; }
+  const { data, error } = await sb.rpc('mis_duelos'); if (error) { el.innerHTML = ''; return; }
+  const L = data || [], vivo = L.find(x => x.estado === 'en_curso'), ret = L.find(x => x.estado === 'programado' && !x.soy_retador), mio = L.find(x => x.estado === 'programado' && x.soy_retador);
+  const caja = (ico, tit, desc, go, rojo) => `<a class="entr" href="duelo.html" style="margin-bottom:16px;${rojo ? 'border-color:var(--red)' : ''}"><span class="eico">${ico}</span><span class="etx"><b>${tit}</b><span>${desc}</span></span><span class="ego pix">${go}</span></a>`;
+  el.innerHTML = vivo ? caja('⚔️', `¡Duelo en vivo contra ${esc(vivo.rival_alias)}!`, 'Tu docente ya abrió el duelo. Entra ahora para responder desde tu celular.', 'ENTRAR ▶', true)
+    : ret ? caja('⚔️', `${esc(ret.rival_alias)} te retó a un duelo`, 'Se juega en la próxima clase: 3 preguntas, gana quien acierte más. ¡Prepárate!', 'VER ▶', true)
+    : mio ? caja('⚔️', `Duelo programado contra ${esc(mio.rival_alias)}`, 'Se juega en la próxima clase. Si cambias de idea, puedes cancelarlo antes.', 'VER ▶')
+    : caja('⚔️', 'Duelo · Reta a un compañero', 'Elige un rival y juégate puntos: 3 preguntas en clase, gana quien acierte más.', 'RETAR ▶');
+}
 async function pintarQuizMis() {
   const el = $('#quizmis'); if (!el || !YO) return;
   const { data, error } = await sb.rpc('mi_quiz_mision'); if (error || !data) { el.innerHTML = ''; return; }

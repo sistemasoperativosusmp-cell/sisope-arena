@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SISOPE Arena · Duelo</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=202612030606">
+<style>
+.ev{max-width:760px;margin:0 auto;padding:24px 16px 60px;display:flex;flex-direction:column;gap:18px}
+.ev .panel{padding:22px}
+.ev h1{font-size:15px;color:var(--gold);line-height:1.7;margin:0}
+.ev h2{font-size:11px;margin:0 0 12px;color:#00e5ff}
+.ev p{color:#d6dcf2;font-weight:700;line-height:1.5;margin:0 0 12px}
+.ev .gris{color:#b8c2e6;font-size:13px;font-weight:700}
+.evbtn{background:var(--gold);color:#0f1733;border:0;border-radius:12px;padding:14px 20px;font-family:'Press Start 2P',monospace;font-size:11px;cursor:pointer;box-shadow:0 5px 0 #a87d00;line-height:1.5}
+.evbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #a87d00}
+.evbtn.red{background:var(--red);color:#fff;box-shadow:0 5px 0 #8f1f1f}
+.evbtn.sec{background:#2a3766;color:#fff;box-shadow:0 5px 0 #141c3d}
+.evbtn.mini{padding:9px 12px;font-size:9px}
+.evbtn:disabled{opacity:.5;cursor:not-allowed}
+.reglas{margin:0 0 14px;padding-left:20px;color:#d6dcf2;font-weight:700;line-height:1.6}
+.qt{font-size:19px;font-weight:800;line-height:1.35;margin:0 0 14px}
+.ops{display:flex;flex-direction:column;gap:10px}
+#v-live .dop .tx{flex:1;min-width:0;word-break:break-word}
+.msg{min-height:24px;text-align:center;font-weight:800;color:var(--gold);margin-top:12px}
+.marc{text-align:center;font-weight:800;color:#b8c2e6;font-size:14px;margin-top:10px}
+.juego{user-select:none;-webkit-user-select:none}
+.fin{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.fin .mt{font-size:13px;color:var(--gold);line-height:1.7}
+</style>
+</head>
+<body class="arena">
+<header class="top atop">
+  <div class="pix">SISOPE ARENA</div>
+  <div class="who"><a href="alumno.html#perfil" class="cambiar">← Volver a la arena</a></div>
+</header>
+<div class="ev">
+  <section class="panel" id="v-home"><div class="gris">Cargando…</div></section>
+  <section class="panel hide" id="v-pick"></section>
+  <section class="panel hide juego" id="v-live"></section>
+</div>
+<div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js?v=202612030606"></script>
+<script src="assets/comun.js?v=202612030606"></script>
+<script>
+const FORMA = ['▲', '◆', '●', '■'], LET = ['A', 'B', 'C', 'D'];
+let VISTA = 'home', LISTA = [], LIVE = null, ST = null, CLAVE = '', FUERA = 0, ENVIANDO = false, FIN_AT = 0, SEG = 25, TH = null, TP = null, RAF = null;
+const ver = v => { VISTA = v; ['home', 'pick', 'live'].forEach(x => $('#v-' + x).classList.toggle('hide', x !== v)); };
+const av = (a, u, cls = 'dav') => u ? `<img class="${cls}" src="${esc(avatarSrc(u))}" alt="">` : `<div class="${cls}">${esc(String(a || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase())}</div>`;
+const errTxt = e => /schema cache|could not find|does not exist/i.test(e?.message || '') ? 'El Duelo aún no está activo (falta ejecutar el script 41 en Supabase).' : (e?.message || 'Error');
+
+async function iniciar() {
+  const ses = await sesionORedirigir(); if (!ses) return;
+  await cargarHome();
+  TH = setInterval(() => { if (VISTA === 'home') cargarHome(true); }, 5000);
+}
+
+// ---------- Inicio: mis duelos ----------
+async function cargarHome(silencio) {
+  const { data, error } = await sb.rpc('mis_duelos');
+  if (error) {
+    if (/solo para alumnos/i.test(error.message)) $('#v-home').innerHTML = `<h1 class="pix">⚔️ DUELO</h1><p style="margin-top:12px">Esta pantalla es para alumnos. Tú conduces los duelos desde <a href="duelo-docente.html" style="color:var(--gold)">Duelos (docente)</a>.</p>`;
+    else if (!silencio) $('#v-home').innerHTML = `<h1 class="pix">⚔️ DUELO</h1><p style="margin-top:12px">${esc(errTxt(error))}</p>`;
+    return;
+  }
+  LISTA = data || [];
+  const vivo = LISTA.find(x => x.estado === 'en_curso');
+  if (vivo) { entrarLive(vivo.id); return; }
+  pintarHome();
+}
+function estadoDuelo(x) {
+  if (x.estado === 'programado') return x.soy_retador ? `<span class="dtag y">Esperando la próxima clase</span>` : `<span class="dtag r">¡Te retó! Se juega en la próxima clase</span>`;
+  if (x.estado === 'cancelado') return `<span class="dtag">Cancelado</span>`;
+  const g = x.ganador === 'yo' ? `<span class="dtag g">🏆 Ganaste ${x.mis_aciertos}–${x.rival_aciertos}</span>` : x.ganador === 'rival' ? `<span class="dtag r">Perdiste ${x.mis_aciertos}–${x.rival_aciertos}</span>` : `<span class="dtag">🤝 Empate ${x.mis_aciertos}–${x.rival_aciertos}</span>`;
+  const p = !x.ganador || x.ganador === 'empate' ? '' : x.puntos_estado === 'aprobado' ? ` <span class="dtag ${x.ganador === 'yo' ? 'g' : 'r'}">${x.ganador === 'yo' ? '+' : '−'}${x.apuesta} pts confirmados</span>` : x.puntos_estado === 'rechazado' ? ` <span class="dtag">Sin cambio de puntos</span>` : ` <span class="dtag y">Puntos por confirmar</span>`;
+  return g + p;
+}
+function pintarHome() {
+  const prog = LISTA.filter(x => x.estado === 'programado'), hist = LISTA.filter(x => x.estado === 'terminado' || x.estado === 'cancelado').slice(0, 12);
+  const fila = x => `<div class="dfila"><div style="display:flex;align-items:center;gap:10px;min-width:0">${av(x.rival_alias, x.rival_avatar)}<div><b>${x.soy_retador ? 'Retaste a' : 'Te retó'} ${esc(x.rival_alias)}</b><div style="margin-top:4px">${estadoDuelo(x)}</div></div></div>${x.estado === 'programado' && x.soy_retador ? `<button class="evbtn sec mini" onclick="cancelar(${x.id})">CANCELAR</button>` : ''}</div>`;
+  $('#v-home').innerHTML = `<h1 class="pix">⚔️ DUELO</h1>
+    <p style="margin-top:12px">Reta a un compañero de tu aula. El duelo se juega <b>en la próxima clase</b>: tu docente proyecta la pregunta y ambos responden desde su celular.</p>
+    <ol class="reglas">
+      <li><b>3 rondas</b>, la misma pregunta para los dos y ⏱ tiempo límite por ronda.</li>
+      <li>Gana quien acierte <b>más</b>. Si empatan, nadie pierde nada.</li>
+      <li>El que pierde le paga la apuesta al ganador (<b>0.5 pts</b>), siempre que tu docente confirme los puntos.</li>
+      <li>Un reto por semana y no puedes repetir rival en 4 semanas.</li>
+    </ol>
+    <button class="evbtn red" onclick="abrirPick()">⚔️ RETAR A UN COMPAÑERO</button>
+    ${prog.length ? `<h2 class="pix" style="margin-top:22px">PRÓXIMOS DUELOS</h2>${prog.map(fila).join('')}` : ''}
+    ${hist.length ? `<h2 class="pix" style="margin-top:22px">MI HISTORIAL</h2>${hist.map(fila).join('')}` : ''}`;
+  ver('home');
+}
+async function cancelar(id) {
+  if (!confirm('¿Cancelar este reto?')) return;
+  const { error } = await sb.rpc('duelo_cancelar', { p_id: id }); if (error) { toast(error.message, true); return; }
+  toast('Reto cancelado'); cargarHome();
+}
+
+// ---------- Elegir rival ----------
+async function abrirPick() {
+  const { data, error } = await sb.rpc('companeros_duelo'); if (error) { toast(errTxt(error), true); return; }
+  $('#v-pick').innerHTML = `<h1 class="pix">¿A QUIÉN RETAS?</h1><p style="margin-top:12px">Elige a un compañero de tu aula.</p>
+    <div class="dpick">${(data || []).map(c => `<button ${c.reciente || c.pendientes >= 2 ? 'disabled' : ''} onclick="confirmar('${c.id}','${esc(c.alias)}')">${av(c.alias, c.avatar_url)}<span>${esc(c.alias)}</span><small>${c.reciente ? 'Ya se enfrentaron hace poco' : c.pendientes >= 2 ? 'Ya tiene 2 duelos pendientes' : 'Disponible'}</small></button>`).join('') || '<div class="gris">No hay compañeros disponibles.</div>'}</div>
+    <div style="margin-top:16px"><button class="evbtn sec mini" onclick="cargarHome()">← VOLVER</button></div>`;
+  ver('pick');
+}
+async function confirmar(id, alias) {
+  if (!confirm(`¿Retar a ${alias}?\n\nSe juega en la próxima clase: 3 rondas, gana quien acierte más.`)) return;
+  const { error } = await sb.rpc('duelo_retar', { p_retado: id }); if (error) { toast(error.message, true); return; }
+  toast('⚔️ ¡Reto enviado! Se juega en la próxima clase'); cargarHome();
+}
+
+// ---------- En vivo ----------
+function entrarLive(id) {
+  if (LIVE === id) return;
+  LIVE = id; ST = null; CLAVE = ''; FUERA = 0; ver('live');
+  clearInterval(TP); consultar(); TP = setInterval(consultar, 1100);
+  $('#v-live').innerHTML = '<div class="gris">Conectando con el duelo…</div>';
+}
+async function consultar() {
+  const { data, error } = await sb.rpc('duelo_estado', { p_id: LIVE });
+  if (error) { $('#v-live').innerHTML = `<p>${esc(error.message)}</p><button class="evbtn sec" onclick="salirLive()">VOLVER</button>`; clearInterval(TP); return; }
+  if (!data) return;
+  if (!ST || ST.ronda !== data.ronda) FUERA = 0;
+  ST = data; SEG = data.seg || 25;
+  if (data.restante != null) FIN_AT = performance.now() + data.restante * 1000;
+  const yo = data.soy, rival = yo === 'retador' ? 'retado' : 'retador';
+  const clave = [data.estado, data.fase, data.ronda, data.mi_op, data.respondio?.[rival], data.retador.aciertos, data.retado.aciertos, data.correcta].join('|');
+  if (clave !== CLAVE) { CLAVE = clave; pintarLive(); }
+  if (data.estado === 'cancelado') { clearInterval(TP); }
+}
+function salirLive() { clearInterval(TP); cancelAnimationFrame(RAF); LIVE = null; ST = null; CLAVE = ''; cargarHome(); }
+function cabecera(d) {
+  const yo = d.soy, rv = yo === 'retador' ? 'retado' : 'retador', a = d[yo], b = d[rv];
+  return `<div class="dvs"><div class="dj">${av(a.alias, a.avatar)}<b>${esc(a.alias)} <small>(tú)</small></b></div><div><div class="pix vs">VS</div><div class="pts">${a.aciertos} – ${b.aciertos}</div></div><div class="dj">${av(b.alias, b.avatar)}<b>${esc(b.alias)}</b></div></div>`;
+}
+function pintarLive() {
+  const d = ST, el = $('#v-live'); cancelAnimationFrame(RAF);
+  const yo = d.soy, rv = yo === 'retador' ? 'retado' : 'retador', rival = d[rv].alias;
+  if (d.estado === 'cancelado') { el.innerHTML = `<div class="fin"><div class="dgran">🚫</div><div class="mt pix">DUELO CANCELADO</div><button class="evbtn sec" onclick="salirLive()">VOLVER</button></div>`; return; }
+  if (d.estado === 'terminado') {
+    const g = d.ganador, gane = g === yo, emp = g === 'empate';
+    el.innerHTML = `<div class="fin">${cabecera(d)}<div class="dgran">${emp ? '🤝' : gane ? '🏆' : '💪'}</div>
+      <div class="mt pix">${emp ? 'EMPATE' : gane ? '¡GANASTE!' : 'PERDISTE ESTA VEZ'}</div>
+      <p>${emp ? 'Nadie pierde nada. ¡Pidan revancha dentro de 4 semanas!' : gane ? `Le ganaste a ${esc(rival)}. Tu docente confirmará los <b>${d.apuesta} pts</b> y se sumarán a tu favor.` : `${esc(rival)} se lleva la ronda. Tu docente confirmará el movimiento de <b>${d.apuesta} pts</b>. ¡Prepara la revancha!`}</p>
+      <button class="evbtn" onclick="salirLive()">LISTO</button></div>`; return;
+  }
+  if (d.fase === 'lobby') {
+    el.innerHTML = `<div class="fin">${cabecera(d)}<div class="dgran">⚔️</div><div class="mt pix">¡PREPÁRATE!</div><p>Mira la pantalla del salón. Cuando tu docente empiece, tendrás ${SEG} segundos por ronda para marcar tu respuesta aquí.</p><p class="gris">Apuesta: ${d.apuesta} pts · 3 rondas · no salgas de esta pantalla</p></div>`; return;
+  }
+  const p = d.pregunta, rev = d.fase === 'revelada', ops = p?.opciones || [];
+  const miOp = d.mi_op, opRv = d['op_' + rv];
+  el.innerHTML = `${cabecera(d)}
+    <div class="marc" style="margin:8px 0">Ronda ${d.ronda} de 3</div>
+    ${rev ? '' : '<div class="dtime"><i id="dt"></i></div>'}
+    <p class="qt" style="margin-top:14px">${esc(p?.texto || '')}</p>
+    <div class="ops">${ops.map((t, i) => {
+      const cls = ['dop', 'c' + i]; if (rev) { if (i === d.correcta) cls.push('ok'); else cls.push('dim'); if (i === miOp) { cls.push('mia'); if (i !== d.correcta) cls.push('mal'); } }
+      else if (miOp != null && i !== miOp) cls.push('dim'); else if (i === miOp) cls.push('mia');
+      return `<button class="${cls.join(' ')}" ${rev || miOp != null ? 'disabled' : ''} onclick="responder(${i})"><span class="fg">${FORMA[i]}</span><span class="tx"><b>${LET[i]}.</b> ${esc(t)}</span></button>`;
+    }).join('')}</div>
+    <div class="msg" id="msg">${rev ? (miOp == null ? '⏱ No respondiste a tiempo' : miOp === d.correcta ? '✅ ¡Correcto!' : '❌ Esta no era') + (opRv != null ? ` · ${esc(rival)} marcó ${LET[opRv]}` + (opRv === d.correcta ? ' ✅' : ' ❌') : ` · ${esc(rival)} no respondió`) : miOp != null ? '✔ Respuesta enviada. Esperando…' : (d.respondio?.[rv] ? `⚡ ${esc(rival)} ya respondió` : '')}</div>
+    ${rev ? '<p class="gris" style="text-align:center">Tu docente pasará a la siguiente ronda.</p>' : ''}`;
+  if (!rev) animar();
+}
+function animar() {
+  const t = document.getElementById('dt'); if (!t) return;
+  const paso = () => { const r = Math.max(0, FIN_AT - performance.now()); t.style.width = (100 * r / (SEG * 1000)) + '%'; if (r > 0 && document.getElementById('dt')) RAF = requestAnimationFrame(paso); };
+  paso();
+}
+async function responder(i) {
+  if (ENVIANDO || !ST || ST.fase !== 'respondiendo' || ST.mi_op != null) return;
+  ENVIANDO = true; ST.mi_op = i; pintarLive();
+  const { error } = await sb.rpc('duelo_responder', { p_id: LIVE, p_op: i, p_f: FUERA });
+  ENVIANDO = false;
+  if (error) { toast(error.message, true); }
+  consultar();
+}
+// Si sale de la pantalla durante una ronda, queda registrado
+document.addEventListener('visibilitychange', () => { if (document.hidden && ST?.fase === 'respondiendo') FUERA++; });
+iniciar();
+</script>
+</body>
+</html>

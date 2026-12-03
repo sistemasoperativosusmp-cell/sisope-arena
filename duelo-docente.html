@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SISOPE Arena · Duelos</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=202612030606">
+<style>
+.dl{display:flex;flex-direction:column;gap:16px;max-width:980px;margin:0 auto}
+.dl .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:12px 0}
+.dl .row:last-child{border-bottom:0}
+.dl .row small{color:var(--mute);font-weight:700}
+.dl .acc{display:flex;gap:8px;flex-wrap:wrap}
+.dl .big{padding:12px 18px;font-size:14px}
+.tg{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;background:#e9edf8;color:var(--navy)}
+.tg.g{background:#dff3d6;color:#2f7d16}.tg.r{background:#fbdcdc;color:#a42525}.tg.y{background:#fff0c2;color:#8a6200}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="pix">SISOPE ARENA · DOCENTE</div>
+  <div class="pills"><span>Duelos · en clase</span></div>
+  <div class="who"><span id="quien"></span><button class="btn ghost" onclick="salir()">Salir</button></div>
+</header>
+<nav class="tabs" id="nav"></nav>
+<main>
+  <div class="dl">
+    <section class="card">
+      <h2 class="pix">⚔️ PARA JUGAR EN CLASE</h2>
+      <p class="help" style="margin-top:0">Los alumnos retan desde su portal y el duelo queda programado. Cuando los dos estén presentes, toca <b>Abrir y proyectar</b>: la pregunta sale en la pantalla grande y ellos responden desde su celular. Las preguntas salen del banco de <b>Quiz de misión</b> (Ajustes).</p>
+      <div id="prog"><div class="help">Cargando…</div></div>
+    </section>
+    <section class="card">
+      <h2 class="pix">🧾 PUNTOS POR DECIDIR</h2>
+      <p class="help" style="margin-top:0">El perdedor le paga la apuesta al ganador, pero <b>solo si tú lo apruebas</b>. Nada se mueve solo. Lo aprobado queda anotado en Progreso, en la ficha de cada alumno.</p>
+      <div id="dec"></div>
+    </section>
+    <section class="card">
+      <h2 class="pix">📜 HISTORIAL</h2>
+      <div id="hist"></div>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<!-- Pantalla proyectada -->
+<div class="dscene hide" id="scene"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js?v=202612030606"></script>
+<script src="assets/comun.js?v=202612030606"></script>
+<script>
+const FORMA = ['▲', '◆', '●', '■'], LET = ['A', 'B', 'C', 'D'];
+let DU = [], ESC = null, ST = null, TP = null, CLAVE = '', FIN_AT = 0, RAF = null, BUSY = false;
+const av = (a, u) => u ? `<img class="dav" src="${esc(avatarSrc(u))}" alt="">` : `<div class="dav">${esc(String(a || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase())}</div>`;
+const errTxt = e => /schema cache|could not find|does not exist/i.test(e?.message || '') ? 'Falta ejecutar el script 41 (Duelos) en Supabase.' : (e?.message || 'Error');
+const nomCorto = nm => { const [ap, no] = String(nm || '').split(','); const t = s => String(s).toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); return no ? `${t(no.trim())} ${t(ap.trim())}` : t(nm || ''); };
+
+async function iniciar() {
+  const ses = await sesionORedirigir(); if (!ses) return;
+  if (!(await esDocente())) { location.replace('alumno.html'); return; }
+  $('#quien').textContent = ses.user.email;
+  await cargarSeccion(); if (!SECC) { toast('Crea una sección en Ajustes', true); return; }
+  await cargar();
+  const vivo = DU.find(x => x.estado === 'en_curso'); if (vivo) abrirEscena(vivo.id);
+  setInterval(() => { if (!ESC) cargar(true); }, 8000);
+}
+async function cargar(silencio) {
+  const { data, error } = await sb.rpc('duelos_docente', { p_seccion: SECC.id });
+  if (error) { if (!silencio) { $('#prog').innerHTML = `<div class="help" style="color:var(--red)">${esc(errTxt(error))}</div>`; } return; }
+  DU = data || []; pintar();
+}
+const par = x => `<b>${esc(x.retador_alias)}</b> <small>${esc(nomCorto(x.retador_nombre))}</small> <span style="color:var(--red)">⚔️</span> <b>${esc(x.retado_alias)}</b> <small>${esc(nomCorto(x.retado_nombre))}</small>`;
+const gan = x => x.ganador_id === x.retador_id ? [x.retador_alias, x.retado_alias] : [x.retado_alias, x.retador_alias];
+function pintar() {
+  const prog = DU.filter(x => x.estado === 'programado' || x.estado === 'en_curso');
+  $('#prog').innerHTML = prog.length ? prog.slice().reverse().map(x => `<div class="row"><div>${par(x)}<br><small>Semana ${x.semana} · apuesta ${x.apuesta} pts · ${x.estado === 'en_curso' ? '<span class="tg y">EN CURSO</span>' : 'programado'}</small></div>
+      <div class="acc"><button class="btn green big" onclick="abrir(${x.id})">${x.estado === 'en_curso' ? '📺 Volver a la pantalla' : '▶ Abrir y proyectar'}</button><button class="btn ghost" style="color:var(--red);border-color:var(--red)" onclick="cancelar(${x.id})">Cancelar</button></div></div>`).join('')
+    : '<div class="help">No hay duelos programados. Cuando un alumno rete a un compañero aparecerá aquí.</div>';
+  const dec = DU.filter(x => x.estado === 'terminado' && x.ganador_id && x.puntos_estado === 'pendiente');
+  $('#dec').innerHTML = dec.length ? dec.map(x => { const [g, p] = gan(x); return `<div class="row"><div>🏆 <b>${esc(g)}</b> le ganó a <b>${esc(p)}</b> <small>(${x.acierta_retador}–${x.acierta_retado})</small><br><small>${esc(g)} <b style="color:var(--green)">+${x.apuesta}</b> · ${esc(p)} <b style="color:var(--red)">−${x.apuesta}</b></small></div>
+      <div class="acc"><button class="btn green" onclick="decidir(${x.id},'aprobado')">✅ Aprobar</button><button class="btn ghost" style="color:var(--navy);border-color:var(--line)" onclick="decidir(${x.id},'rechazado')">No aplicar</button></div></div>`; }).join('')
+    : '<div class="help">No hay puntos pendientes.</div>';
+  const hist = DU.filter(x => !(x.estado === 'programado' || x.estado === 'en_curso') && !(x.estado === 'terminado' && x.ganador_id && x.puntos_estado === 'pendiente'));
+  $('#hist').innerHTML = hist.length ? hist.map(x => {
+    const r = x.estado === 'cancelado' ? '<span class="tg">Cancelado</span>' : !x.ganador_id ? '<span class="tg">🤝 Empate</span>' : x.puntos_estado === 'aprobado' ? `<span class="tg g">🏆 ${esc(gan(x)[0])} · ±${x.apuesta} aprobado</span>` : `<span class="tg">🏆 ${esc(gan(x)[0])} · sin cambio de puntos</span>`;
+    return `<div class="row"><div>${par(x)}<br><small>Semana ${x.semana} · ${x.estado === 'terminado' ? x.acierta_retador + '–' + x.acierta_retado : ''}</small></div><div class="acc">${r}${x.estado === 'terminado' && x.ganador_id ? `<button class="btn ghost" style="color:var(--navy);border-color:var(--line)" onclick="decidir(${x.id},'pendiente')">Deshacer</button>` : ''}</div></div>`; }).join('')
+    : '<div class="help">Aún no hay duelos jugados.</div>';
+}
+async function cancelar(id) {
+  if (!confirm('¿Cancelar este duelo?')) return;
+  const { error } = await sb.rpc('duelo_cancelar', { p_id: id }); if (error) { toast(error.message, true); return; }
+  toast('Duelo cancelado'); cargar();
+}
+async function decidir(id, estado) {
+  const { error } = await sb.rpc('duelo_puntos', { p_id: id, p_estado: estado }); if (error) { toast(error.message, true); return; }
+  toast(estado === 'aprobado' ? '✅ Puntos aprobados' : estado === 'rechazado' ? 'No se aplicarán los puntos' : 'Vuelve a pendiente'); cargar();
+}
+async function abrir(id) {
+  const x = DU.find(d => d.id === id);
+  if (x && x.estado === 'programado') { const { error } = await sb.rpc('duelo_abrir', { p_id: id }); if (error) { toast(error.message, true); return; } }
+  abrirEscena(id);
+}
+
+// ---------- Pantalla proyectada ----------
+function abrirEscena(id) {
+  ESC = id; ST = null; CLAVE = ''; $('#scene').classList.remove('hide'); $('#scene').innerHTML = '<div class="dq">Conectando…</div>';
+  clearInterval(TP); consultar(); TP = setInterval(consultar, 1000);
+}
+function cerrarEscena() { clearInterval(TP); cancelAnimationFrame(RAF); ESC = null; ST = null; $('#scene').classList.add('hide'); if (document.fullscreenElement) document.exitFullscreen?.(); cargar(); }
+async function consultar() {
+  if (!ESC) return;
+  const { data, error } = await sb.rpc('duelo_estado', { p_id: ESC });
+  if (error) { toast(error.message, true); return; }
+  if (!data) return;
+  ST = data;
+  if (data.restante != null) FIN_AT = performance.now() + data.restante * 1000;
+  const clave = [data.estado, data.fase, data.ronda, data.retador.aciertos, data.retado.aciertos, data.respondio.retador, data.respondio.retado, data.correcta].join('|');
+  if (clave !== CLAVE) { CLAVE = clave; pintarEscena(); }
+}
+async function accion(a) {
+  if (BUSY) return; BUSY = true;
+  try {
+    if (a === 'cancelar') { if (!confirm('¿Cancelar este duelo?')) return; const { error } = await sb.rpc('duelo_cancelar', { p_id: ESC }); if (error) throw error; cerrarEscena(); return; }
+    const { error } = await sb.rpc(a === 'revelar' ? 'duelo_revelar' : 'duelo_siguiente', { p_id: ESC }); if (error) throw error;
+  } catch (e) { toast(e.message || 'Error', true); }
+  finally { BUSY = false; }
+  consultar();
+}
+function pantallaCompleta() { const el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else el.requestFullscreen?.(); }
+function vs(d, rev) {
+  const col = (j, k) => `<div class="dj">${av(j.alias, j.avatar)}<b>${esc(j.alias)}</b><div class="dlisto">${d.fase === 'respondiendo' ? (d.respondio[k] ? '✅ ya respondió' : '…') : rev ? (d['op_' + k] != null ? `marcó ${LET[d['op_' + k]]} ${d['op_' + k] === d.correcta ? '✅' : '❌'}` : '⏱ sin respuesta') : ''}</div></div>`;
+  return `<div class="dvs">${col(d.retador, 'retador')}<div><div class="pix vs" style="text-align:center">VS</div><div class="pts" style="text-align:center">${d.retador.aciertos} – ${d.retado.aciertos}</div></div>${col(d.retado, 'retado')}</div>`;
+}
+function pintarEscena() {
+  const d = ST, el = $('#scene'); cancelAnimationFrame(RAF); if (!d) return;
+  const barra = `<div class="dctl"><button onclick="pantallaCompleta()">⛶ Pantalla completa</button>`;
+  if (d.estado === 'cancelado') { el.innerHTML = `<div class="dq">🚫 Duelo cancelado</div><div class="dctl"><button class="go" onclick="cerrarEscena()">Cerrar</button></div>`; return; }
+  if (d.estado === 'terminado') {
+    const g = d.ganador, nom = g === 'retador' ? d.retador.alias : g === 'retado' ? d.retado.alias : null;
+    el.innerHTML = `${vs(d, true)}<div class="dgran">${g === 'empate' ? '🤝' : '🏆'}</div>
+      <div class="dq">${g === 'empate' ? '¡Empate! Nadie pierde nada' : `¡${esc(nom)} gana el duelo!`}</div>
+      <p style="text-align:center;color:#b8c2e6;font-weight:700;font-size:18px;margin:0">${g === 'empate' ? '' : `Apuesta: ${d.apuesta} pts (pendiente de tu aprobación)`}</p>
+      ${barra}<button class="go" onclick="cerrarEscena()">Cerrar</button></div>`; return;
+  }
+  if (d.fase === 'lobby') {
+    el.innerHTML = `${vs(d, false)}<div class="dgran">⚔️</div><div class="dq">¡Duelo de ${d.rondas} rondas!<br><small style="font-size:.55em;color:#b8c2e6">Apuesta: ${d.apuesta} pts · ${d.seg} segundos por ronda · abran la pantalla de Duelo en el celular</small></div>
+      ${barra}<button class="go" onclick="accion('siguiente')">▶ Empezar ronda 1</button><button class="no" onclick="accion('cancelar')">✕ Cancelar duelo</button><button onclick="cerrarEscena()">Ocultar</button></div>`; return;
+  }
+  const p = d.pregunta, rev = d.fase === 'revelada';
+  el.innerHTML = `<div class="dtop"><div class="pix" style="color:#ffd23f;font-size:14px">RONDA ${d.ronda} / ${d.rondas}</div>${rev ? '' : '<div class="dnum" id="dn"></div>'}</div>
+    ${rev ? '' : '<div class="dtime"><i id="dt"></i></div>'}
+    ${vs(d, rev)}
+    <div class="dq">${esc(p?.texto || '')}</div>
+    <div class="dops">${(p?.opciones || []).map((t, i) => `<div class="dop c${i}${rev ? (i === d.correcta ? ' ok' : ' dim') : ''}"><span class="fg">${FORMA[i]}</span><span><b>${LET[i]}.</b> ${esc(t)}</span></div>`).join('')}</div>
+    ${barra}${rev ? `<button class="go" onclick="accion('siguiente')">${d.ronda < d.rondas ? `▶ Siguiente ronda (${d.ronda + 1})` : '🏁 Ver resultado final'}</button>` : `<button class="go" onclick="accion('revelar')">⏩ Revelar ya</button>`}<button class="no" onclick="accion('cancelar')">✕ Cancelar duelo</button></div>`;
+  if (!rev) animar();
+}
+function animar() {
+  const t = document.getElementById('dt'), n = document.getElementById('dn'); if (!t) return;
+  const seg = (ST?.seg || 25) * 1000;
+  const paso = () => { const r = Math.max(0, FIN_AT - performance.now()); t.style.width = (100 * r / seg) + '%'; if (n) n.textContent = Math.ceil(r / 1000); if (document.getElementById('dt')) RAF = requestAnimationFrame(paso); };
+  paso();
+}
+iniciar();
+</script>
+</body>
+</html>

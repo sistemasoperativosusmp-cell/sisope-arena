@@ -742,3 +742,52 @@ body.arena .pie{color:#8fa0bf}
 .mtabs button.ok small{background:#eef8ea;color:#24600f}.mtabs button.mid small{background:#fff4d6;color:#8a5a00}.mtabs button.mal small{background:#ffe4e4;color:#b02a2a}
 .mtabs button.on{background:#fff;border-color:var(--line);border-bottom:2px solid #fff;color:var(--navy);box-shadow:inset 0 3px 0 var(--navy)}
 .mtres{font-size:13px;font-weight:700;color:var(--mute);margin-bottom:6px}
+
+/* ===== Duelos (alumno: duelo.html · docente/proyector: duelo-docente.html) ===== */
+.dop{display:flex;align-items:center;gap:12px;border:0;border-radius:14px;padding:16px 16px;color:#fff;font-weight:800;font-family:inherit;text-align:left;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.35);line-height:1.3;min-height:64px;width:100%}
+.dop:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.dop .fg{flex:none;width:34px;height:34px;border-radius:9px;background:#ffffff33;display:flex;align-items:center;justify-content:center;font-size:18px}
+.dop.c0{background:#e21b3c}.dop.c1{background:#1368ce}.dop.c2{background:#c48a00}.dop.c3{background:#26890c}
+.dop:disabled{cursor:default}
+.dop.dim{opacity:.28;filter:grayscale(.6)}
+.dop.ok{outline:4px solid #39ff14;opacity:1}
+.dop.mia{outline:4px solid #ffd23f}
+.dop.mia.mal{outline-color:#ff3b5c}
+.dvs{display:flex;align-items:center;justify-content:center;gap:14px}
+.dvs .dj{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}
+.dvs .dj b{font-size:15px;word-break:break-word}
+.dvs .dj .dav{width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid #2a3766;background:#16204a;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:24px;color:#ffd23f}
+.dvs .vs{font-size:26px;color:#ff3b5c}
+.dvs .pts{font-size:26px;font-weight:800;color:#39ff14}
+.dtime{height:12px;background:#0f1733;border:2px solid #2a3766;border-radius:999px;overflow:hidden}
+.dtime i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#39ff14,#ffd23f,#ff3b5c)}
+.dtag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;background:#2a3766;color:#d6dcf2}
+.dtag.g{background:#143d12;color:#7dff6a}.dtag.r{background:#5c1a24;color:#ff9aa8}.dtag.y{background:#4a3a05;color:#ffd23f}
+.dfila{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid #2a3766;padding:12px 0}
+.dfila:last-child{border-bottom:0}
+.dpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.dpick button{background:#0f1733;border:2px solid #2a3766;border-radius:14px;color:#fff;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;font-family:inherit;font-weight:800;cursor:pointer}
+.dpick button:hover:not(:disabled){border-color:#ff3b5c}
+.dpick button:disabled{opacity:.45;cursor:not-allowed}
+.dpick button small{font-size:11px;color:#b8c2e6;font-weight:700}
+.dpick .dav{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#16204a;display:flex;align-items:center;justify-content:center;color:#ffd23f;font-size:18px}
+@keyframes dpop{0%{transform:scale(.3) rotate(-20deg);opacity:0}70%{transform:scale(1.15) rotate(5deg)}100%{transform:scale(1)}}
+.dgran{font-size:84px;line-height:1;animation:dpop .6s ease-out;text-align:center}
+/* Proyector (docente) */
+.dscene{position:fixed;inset:0;z-index:80;background:#0f1733;color:#fff;display:flex;flex-direction:column;padding:18px 28px 14px;gap:14px;overflow:auto}
+.dscene .dtop{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.dscene .dvs .dav{width:96px;height:96px;font-size:30px}
+.dscene .dvs .dj b{font-size:22px}
+.dscene .dq{font-size:clamp(24px,3.4vw,44px);font-weight:800;line-height:1.25;text-align:center;margin:6px auto;max-width:1200px}
+.dscene .dops{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1200px;width:100%;margin:0 auto}
+.dscene .dop{font-size:clamp(18px,2.4vw,30px);min-height:90px;cursor:default;padding:18px 20px}
+.dscene .dop .fg{width:46px;height:46px;font-size:24px}
+.dscene .dnum{font-size:clamp(44px,6vw,78px);font-weight:800;color:#ffd23f;min-width:2ch;text-align:center}
+.dscene .dctl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.dscene .dctl button{border:0;border-radius:12px;padding:12px 18px;font-weight:800;font-family:inherit;font-size:15px;cursor:pointer;background:#2a3766;color:#fff}
+.dscene .dctl button.go{background:#ffd23f;color:#0f1733}
+.dscene .dctl button.no{background:#5c1a24;color:#ffd0d6}
+.dscene .dlisto{font-size:15px;font-weight:800;min-height:20px;color:#7dff6a}
+@media(max-width:700px){.dscene .dops{grid-template-columns:1fr}.dscene{padding:12px}}
+.dfila .dav{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;background:#16204a;display:flex;align-items:center;justify-content:center;color:#ffd23f;font-weight:800;font-size:14px}
+.merk.wr{flex-wrap:wrap}.merk.wr div{flex:1 1 92px;min-width:0}.merk.wr b{font-size:20px}
