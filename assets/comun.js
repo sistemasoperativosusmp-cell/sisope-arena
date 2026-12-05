@@ -66,7 +66,7 @@ function pintarSelector() {
   const d = document.createElement('div'); d.className = 'mg secc';
   d.innerHTML = `<span class="mgt">AULA</span><select id="secSel" title="Sección con la que trabajas">${SECCIONES.map(s => `<option value="${s.id}" ${s.id === SECC?.id ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('')}</select>`;
   n.prepend(d);
-  d.querySelector('select').onchange = e => { try { localStorage.setItem('sisope_seccion', e.target.value); } catch (x) {} location.reload(); };
+  d.querySelector('select').onchange = e => { try { localStorage.setItem('sisope_seccion', e.target.value); sessionStorage.setItem('sisope_ini', e.target.value); } catch (x) {} location.reload(); };
 }
 // Podio del Kahoot por semana de la sección elegida
 async function podiosSeccion(secId) {

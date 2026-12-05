@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Docente</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612030606">
+<link rel="stylesheet" href="assets/app.css?v=202612050741">
 </head>
 <body>
 <header class="top">
@@ -13,9 +13,12 @@
 </header>
 <nav class="tabs" id="nav"></nav>
 <main>
+  <div id="vSec" class="hide"></div>
+  <div id="vSes" class="hide">
+  <div id="hero"></div>
   <div class="grid2">
     <section class="card">
-      <h2 class="pix">1 · SESIÓN DE HOY</h2>
+      <h2 class="pix">1 · PREPARAR LA SESIÓN</h2>
       <div class="form">
         <label>Semana<select id="semana"></select></label>
         <label>Fecha<select id="fecha"></select></label>
@@ -47,11 +50,12 @@
       </section>
     </div>
   </div>
+  </div>
 </main>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612030606"></script>
-<script src="assets/comun.js?v=202612030606"></script>
+<script src="assets/config.js?v=202612050741"></script>
+<script src="assets/comun.js?v=202612050741"></script>
 <script>
 let SEMANAS = [], FILAS = [], SESI = {}, TIT_U = {};
 // Cada práctica corresponde a una unidad del sílabo (los títulos se editan en Ajustes → Semanas y temas)
@@ -82,17 +86,71 @@ async function iniciar() {
   if (!(await esDocente())) { location.replace('alumno.html'); return; }
   $('#quien').textContent = ses.user.email;
   await cargarSeccion(); if (!SECC) { toast('Crea una sección en Ajustes', true); return; }
+  let ini = null; try { ini = sessionStorage.getItem('sisope_ini'); } catch (e) {}
+  if (ini && SECCIONES.some(x => String(x.id) === ini) && String(SECC.id) === ini) await abrirSesion(); else await mostrarSecciones();
+}
+
+// ---------- Elegir sección (botones grandes) ----------
+const COLS_SEC = ['#1f3864', '#6f3cc3', '#2f7d16', '#b45309', '#2463d6', '#d33b3b'];
+async function mostrarSecciones() {
+  $('#vSes').classList.add('hide'); $('#vSec').classList.remove('hide'); $('#titulo').textContent = 'SISOPE ARENA · DOCENTE';
+  const hoy = new Date(), hoyISO = hoy.toLocaleDateString('en-CA');
+  const { data: js } = await sb.from('jugadores').select('seccion_id').eq('activo', true);
+  const n = {}; (js || []).forEach(j => { n[j.seccion_id] = (n[j.seccion_id] || 0) + 1; });
+  $('#vSec').innerHTML = `<div class="sechd"><h1 class="pix">¿CON QUÉ SECCIÓN TRABAJAS HOY?</h1><p>${esc(fechaLarga(hoyISO))} · toca una sección para abrir su sesión de hoy.</p></div>
+    <div class="secgrid">${SECCIONES.map((x, i) => {
+      const toca = (x.dias || []).includes(hoy.getDay()), dias = (x.dias && x.dias.length ? x.dias : []).map(d => DIAS[d]).join(' · ');
+      return `<button class="seccard" style="--sc:${COLS_SEC[i % COLS_SEC.length]}" onclick="elegirSeccion(${x.id})">
+        ${toca ? '<span class="sechoy">HOY HAY CLASE</span>' : ''}
+        <span class="secico">💻</span><span class="secnom pix">${esc(x.nombre)}</span>
+        ${x.descripcion ? `<span class="secdes">${esc(x.descripcion)}</span>` : ''}
+        <span class="secmeta"><b>👥 ${n[x.id] || 0}</b> alumnos · <b>Semana ${x.semana_actual}</b>${dias ? ' · ' + dias : ''}</span></button>`; }).join('')}</div>`;
+}
+async function elegirSeccion(id) {
+  const x = SECCIONES.find(s => s.id === id); if (!x) return;
+  SECC = x; try { localStorage.setItem('sisope_seccion', x.id); sessionStorage.setItem('sisope_ini', x.id); } catch (e) {}
+  const sel = $('#secSel'); if (sel) sel.value = String(x.id);
+  await abrirSesion();
+}
+function cambiarSeccion() { try { sessionStorage.removeItem('sisope_ini'); } catch (e) {} mostrarSecciones(); }
+
+// ---------- Vista de la sesión de hoy ----------
+async function abrirSesion() {
+  $('#vSec').classList.add('hide'); $('#vSes').classList.remove('hide');
   const [{ data: sem, error: e1 }, ses2] = await Promise.all([sb.from('semanas').select('*').order('semana'), podiosSeccion(SECC.id)]);
-  SESI = ses2; const e2 = null, cfg = { valor: SECC.semana_actual };
-  if (e1 || e2) { console.error('semanas/config', e1, e2); toast('No se pudo leer semanas/config: ' + (e1 || e2).message, true); }
+  SESI = ses2; const cfg = { valor: SECC.semana_actual };
+  if (e1) { console.error('semanas/config', e1); toast('No se pudo leer semanas: ' + e1.message, true); }
   SEMANAS = sem || [];
   const { data: tu } = await sb.from('config').select('clave, valor').like('clave', 'TituloUnidad%');
   TIT_U = Object.fromEntries((tu || []).map(x => [x.clave.replace('TituloUnidad', ''), x.valor]));
   if (!SEMANAS.length) { toast('La tabla "semanas" llegó vacía. Revisa el diagnóstico en Supabase.', true); }
   $('#semana').innerHTML = SEMANAS.map(s => `<option value="${s.semana}">Semana ${s.semana}${s.tema ? ' · ' + esc(s.tema) : ''}</option>`).join('');
-  const deseada = String(parseInt(cfg?.valor, 10) || 1);
+  const hoyISO = new Date().toLocaleDateString('en-CA'), wHoy = Object.values(SESI).find(x => x.fecha === hoyISO)?.semana;
+  const deseada = String(wHoy || parseInt(cfg?.valor, 10) || 1);
   $('#semana').value = SEMANAS.some(s => String(s.semana) === deseada) ? deseada : String(SEMANAS[0]?.semana ?? '');
-  completarSesion(); await cargarAsistencia(); await cargarStats();
+  completarSesion(); await cargarAsistencia(); await cargarStats(); cargarDuelosPend();
+}
+let DUEL_PEND = null;
+async function cargarDuelosPend() {
+  const { data, error } = await sb.rpc('duelos_docente', { p_seccion: SECC.id });
+  DUEL_PEND = error ? null : (data || []).filter(x => x.estado === 'programado' || x.estado === 'en_curso').length; pintarHero();
+}
+function pintarHero() {
+  const el = $('#hero'); if (!el || !SECC) return;
+  const w = semanaSel(), s = SEMANAS.find(x => x.semana === w) || {}, hoyISO = new Date().toLocaleDateString('en-CA'), f = $('#fecha')?.value || hoyISO;
+  const toca = (SECC.dias || []).includes(new Date().getDay()), esHoy = f === hoyISO;
+  const c = k => FILAS.filter(x => x.asistencia === k).length, iniciada = FILAS.length > 0;
+  const aviso = esHoy ? '<span class="hchip g">📅 Es hoy</span>' : `<span class="hchip y">📅 Esta sesión es del ${esc(fechaLarga(f))}</span>`;
+  const T = (href, ico, tit, sub) => `<a class="htile" href="${href}"><span>${ico}</span><b class="pix">${tit}</b><small>${sub}</small></a>`;
+  el.innerHTML = `<section class="hero"><div class="hmain">
+      <div class="hlab pix">SESIÓN DE HOY</div>
+      <h1 class="hnom">${esc(SECC.nombre)}</h1>
+      <div class="hfecha">${esc(fechaLarga(hoyISO))}</div>
+      <div class="hchips">${aviso}${toca || esHoy ? '' : '<span class="hchip">Hoy no es día de clase</span>'}<span class="hchip">Semana ${w}</span><span class="hchip">${esc('Unidad ' + UNI.split(' ')[1])} · ${esc(PRAC.replace('Practica', 'Práctica'))}</span>${s.tipo_grupal ? `<span class="hchip">Grupal: ${esc(s.tipo_grupal)}</span>` : ''}</div>
+      <div class="htema">${esc(s.tema || 'Sin tema en el plan')}</div>
+      <button class="btn ghost hcambia" onclick="cambiarSeccion()">⇄ Cambiar de sección</button></div>
+    <div class="hcount">${iniciada ? `<div><b>${c('Presente')}</b><small>presentes</small></div><div><b>${c('Tarde')}</b><small>tarde</small></div><div><b>${c('Ausente')}</b><small>ausentes</small></div>` : '<div class="hvac">La semana aún no está iniciada.<br>Pulsa <b>Iniciar / continuar semana</b> para pasar lista.</div>'}</div></section>
+    <div class="htiles">${T('juego.html', '🎲', 'JUEGO DEL MIEDO', 'Sortear víctimas')}${T('grupal.html', '👥', 'TRABAJO GRUPAL', 'Calificar exposición')}${T('kahoot.html', '🎮', 'KAHOOT', 'Podio del día')}${T('duelo-docente.html', '⚔️', 'DUELOS', DUEL_PEND == null ? 'Retos de alumnos' : DUEL_PEND ? `${DUEL_PEND} por jugar` : 'Ninguno pendiente')}</div>`;
 }
 
 function semanaSel() { return Number($('#semana').value); }
@@ -108,6 +166,7 @@ function completarSesion() {
   $('#diasAyuda').innerHTML = `Fechas disponibles: solo ${(SECC.dias && SECC.dias.length ? SECC.dias : [0, 1, 2, 3, 4, 5, 6]).map(d => DIAS_L[d]).join(', ')}. Cámbialo en <a href="ajustes.html">Ajustes → Secciones</a>.`;
   $('#iniciar').textContent = 'INICIAR / CONTINUAR SEMANA ' + semanaSel();
   $('#titulo').textContent = 'SISOPE ARENA · ' + (SECC?.nombre || '') + ' · SEMANA ' + semanaSel();
+  pintarHero();
 }
 
 async function cargarAsistencia() {
@@ -120,6 +179,7 @@ async function cargarAsistencia() {
 }
 
 function pintarAsistencia() {
+  pintarHero();
   if (!FILAS.length) { $('#chips').innerHTML = '<div class="empty">Aún no hay filas para esta semana. Presiona "Iniciar / continuar semana".</div>'; $('#conteo').textContent = ''; return; }
   $('#chips').innerHTML = FILAS.map(f => `<button class="chip ${f.asistencia} ${f.se_escapo ? 'Escapo' : ''}" data-id="${f.id}"><b>${esc(f.jugadores?.nombre)}</b><small>${esc(f.jugadores?.alias)}${f.asistencia === 'Tarde' ? ' · TARDE ' + esc((f.hora_llegada || '').slice(0, 5)) : f.asistencia === 'Ausente' ? ' · AUSENTE' : ''}${f.se_escapo ? ' · 🏃 SE ESCAPÓ ' + esc((f.hora_salida || '').slice(0, 5)) : ''}</small></button>`).join('');
   const c = k => FILAS.filter(f => f.asistencia === k).length, e = FILAS.filter(f => f.se_escapo).length;
