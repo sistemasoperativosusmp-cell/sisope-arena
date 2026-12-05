@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Progreso</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612050741">
+<link rel="stylesheet" href="assets/app.css?v=202612050755">
 <style>
 .evo{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .evo0{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -85,9 +85,9 @@ details.mis[open]>summary{margin-bottom:10px}
 <div class="modal hide" id="mIns" onclick="if (event.target === this) cerrarIns()"><div class="box plain det"><div class="dethead"><h2 class="pix" style="color:var(--navy)">INSIGNIAS DEL AULA</h2><button class="sbtn" onclick="cerrarIns()">✕ Cerrar</button></div><div id="mInsCuerpo" style="width:100%"></div></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612050741"></script>
-<script src="assets/insignias.js?v=202612050741"></script>
-<script src="assets/comun.js?v=202612050741"></script>
+<script src="assets/config.js?v=202612050755"></script>
+<script src="assets/insignias.js?v=202612050755"></script>
+<script src="assets/comun.js?v=202612050755"></script>
 <script>
 const C_AL = '#6f3cc3', C_CL = '#e0742a';
 const CAT = [['jm', 'Juego del Miedo'], ['gr', 'Trabajo grupal'], ['lab', 'Laboratorio'], ['foro', 'Foro'], ['quiz', 'Quiz'], ['kah', 'Kahoot']];
@@ -481,6 +481,7 @@ function evolucion(x, fs) {
 }
 const pc = v => v === null || v === undefined ? '—' : Math.round(v * 100) + '%';
 const v1 = v => v === null || v === undefined ? '—' : (Math.round(v * 10) / 10).toFixed(1);
+const EVO_AYUDA = { tec: 'Misión 0: diagnóstico técnico. Luego: % de aciertos del quiz de cada misión.', voz: 'Voz promedio por clase: aciertos del Juego del Miedo + participaciones voluntarias + participación en el grupal (Lideró 3, Apoyó 2, Habló 1, Intentando 0.5). 1.5 por clase = 100%. En la Misión 0: su comunicación autodeclarada.', comp: 'Promedio de: laboratorio entregado, asistencia, sin falta en el grupal y sin strike.' };
 const EVO_SER = [['tec', 'Nivel técnico', '#6f3cc3'], ['voz', 'Habla en clase', '#0f8b8d'], ['comp', 'Cumple con su parte', '#1d6fd6']];
 function evoChart(S) {
   const W = 900, H = 240, L = 40, Rr = 20, T = 16, B = 34, X = i => L + (S.length === 1 ? (W - L - Rr) / 2 : i * (W - L - Rr) / (S.length - 1)), Y = v => T + (1 - v) * (H - T - B);
@@ -499,10 +500,42 @@ function evoHTML(x) {
   const ver = (t, v, meta) => `<span class="evv ${v[0]}">${ico(v)} <b>${t}:</b> ${esc(v[1])}${meta ? ` <small>· ${meta}</small>` : ''}</span>`;
   return `<div class="pbox ancho2"><h4>📈 Evolución desde la Misión 0 <small>(por misión: Misión 0 y cada práctica · pasa el mouse por un punto)</small></h4>
     <div class="evo0">${misChips(x)}</div>
-    <div class="lg">${EVO_SER.map(([, t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}<span><i class="dash" style="border-color:#b9a6e3"></i>Meta 70%</span></div>
+    <div class="lg">${EVO_SER.map(([k, t, c]) => `<span title="${esc(EVO_AYUDA[k])}" style="cursor:help"><i style="background:${c}"></i>${t} ⓘ</span>`).join('')}<span><i class="dash" style="border-color:#b9a6e3"></i>Meta 70%</span></div>
     ${evoChart(e.serie)}
     <div class="evvs">${ver('Habla', e.habla, e.timido ? 'meta: que el tímido hable' : '')}${ver('Cumple', e.trab, e.flojo ? 'meta: que trabaje' : '')}${ver('Técnico', tec, '')}</div>
-    <p class="help" style="margin:4px 0 0">Nivel técnico = diagnóstico de la Misión 0 y luego % de aciertos del quiz de cada misión · Habla = voz promedio por clase (1.5 = 100%); en la Misión 0 es su comunicación autodeclarada · Cumple = laboratorios entregados, asistencia, sin faltas ni strikes.</p></div>`;
+    <details class="evayuda"><summary>¿Cómo se mide cada línea?</summary>
+      <p><b style="color:#0f8b8d">Habla en clase</b> = cuánto participa de voz en cada clase a la que asiste. Cada clase suma: <b>aciertos en el Juego del Miedo</b> (1 c/u) + <b>participaciones voluntarias</b> (1 c/u) + <b>su participación en el trabajo grupal</b> (Lideró 3 · Apoyó 2 · Habló 1 · Intentando 0.5). Se promedia por clase de la práctica y <b>1.5 puntos por clase = 100%</b> (tope 100%). Las clases a las que faltó no cuentan. En la <b>Misión 0</b> es su comunicación autodeclarada en el examen de entrada.</p>
+      <p><b style="color:#6f3cc3">Nivel técnico</b> = diagnóstico de la Misión 0 y luego el % de aciertos del quiz de cada misión.</p>
+      <p><b style="color:#1d6fd6">Cumple con su parte</b> = promedio de: laboratorio entregado, asistencia, sin falta en el grupal y sin strike. No hablar no resta aquí (eso es timidez, no flojera).</p></details></div>`;
+}
+// ---------- Evolución de sus prácticas (PE): puntaje de cada práctica sobre el tope ----------
+function practChart(x) {
+  const nt = x.nt || {}, tope = Number(CFG.TopePractica) || 20, todos = Object.values(NOT), pn = d => Number(String(d.practica || '').replace(/\D/g, ''));
+  const actP = (DET.find(d => d.semana === ACT && d.practica) ? pn(DET.find(d => d.semana === ACT && d.practica)) : null);
+  const P = [1, 2, 3, 4].map(p => { const L = DET.filter(d => d.jugador_id === x.j.id && pn(d) === p && d.semana <= ACT).sort((a, b) => a.semana - b.semana);
+    const v = L.length ? Number(nt['p' + p] || 0) : null, avg = L.length && todos.length ? todos.reduce((a, r) => a + Number(r['p' + p] || 0), 0) / todos.length : null;
+    return { p, v, avg, curso: p === actP, sem: L.length ? `S${L[0].semana}–S${L[L.length - 1].semana}` : '' }; });
+  if (P.every(q => q.v === null)) return '<div class="vac2">Aún no hay prácticas con notas.</div>';
+  const W = 900, H = 250, L = 44, Rr = 20, T = 22, B = 36, Y = v => T + (1 - v / tope) * (H - T - B), slot = (W - L - Rr) / 4, X = i => L + slot * i + slot / 2, bw = Math.min(110, slot * 0.5), meta = tope * 0.7;
+  let g = [0, 5, 10, tope].map(v => `<line x1="${L}" x2="${W - Rr}" y1="${r1(Y(v))}" y2="${r1(Y(v))}" stroke="${v ? '#edf0f6' : '#b7bfd3'}"/><text x="${L - 6}" y="${r1(Y(v))}" text-anchor="end" dominant-baseline="middle" class="ax">${v}</text>`).join('');
+  g += `<line x1="${L}" x2="${W - Rr}" y1="${r1(Y(meta))}" y2="${r1(Y(meta))}" stroke="#b9a6e3" stroke-dasharray="4 4"/><text x="${W - Rr}" y="${r1(Y(meta) - 6)}" text-anchor="end" class="ax" style="fill:#8a6fc9">meta 70% (${r1(meta)})</text>`;
+  P.forEach((q, i) => {
+    g += `<text x="${r1(X(i))}" y="${H - 14}" text-anchor="middle" class="ax" style="font-weight:800">Práctica ${q.p}${q.curso ? ' · en curso' : ''}</text>`;
+    if (q.v === null) { g += `<text x="${r1(X(i))}" y="${r1(Y(0) - 8)}" text-anchor="middle" class="ax">—</text>`; return; }
+    const h = Math.max(2, Y(0) - Y(q.v)), col = q.v >= meta ? '#2f9e44' : q.v >= tope * 0.55 ? '#6f3cc3' : '#d33b3b';
+    g += `<rect x="${r1(X(i) - bw / 2)}" y="${r1(Y(q.v))}" width="${r1(bw)}" height="${r1(h)}" rx="6" fill="${col}" ${q.curso ? 'opacity=".6" stroke="' + col + '" stroke-dasharray="5 3"' : ''}/>`;
+    g += `<text x="${r1(X(i))}" y="${r1(Y(q.v) - 6)}" text-anchor="middle" class="ax" style="font-weight:800;fill:${col};font-size:13px">${r1(q.v)}</text>`;
+    if (q.avg !== null) g += `<path d="M${r1(X(i) - bw / 2 - 8)},${r1(Y(q.avg))} h${r1(bw + 16)}" stroke="#1b2340" stroke-width="3"/>`;
+    g += `<rect x="${r1(X(i) - slot / 2)}" y="${T}" width="${r1(slot)}" height="${H - T - B}" fill="transparent" data-tip="${esc(`Práctica ${q.p}${q.sem ? ' (' + q.sem + ')' : ''}${q.curso ? ' · en curso' : ''}\nSu puntaje: ${r1(q.v)} / ${tope}\nPromedio de la clase: ${q.avg === null ? '—' : r1(q.avg)}`)}"/>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" class="svg" role="img" aria-label="Evolución por práctica">${g}</svg>`;
+}
+function practHTML(x) {
+  const nt = x.nt || {}, ps = [1, 2, 3, 4].map(p => nt['p' + p]).filter(v => v !== null && v !== undefined);
+  return `<div class="pbox ancho2"><h4>📊 Evolución de sus prácticas <small>(puntaje de cada práctica sobre ${Number(CFG.TopePractica) || 20} · pasa el mouse por una barra)</small></h4>
+    <div class="lg"><span><i style="background:#2f9e44"></i>Logrado (70% o más)</span><span><i style="background:#6f3cc3"></i>En proceso</span><span><i style="background:#d33b3b"></i>En inicio</span><span><i style="background:#1b2340;height:3px;border-radius:0"></i>Promedio de la clase</span></div>
+    ${practChart(x)}
+    <p class="help" style="margin:4px 0 0">Cada barra suma los puntos de las semanas de esa práctica (tope ${Number(CFG.TopePractica) || 20}). La barra punteada es la práctica en curso. PE actual (promedio de las 4 prácticas): <b>${nt.pe !== null && nt.pe !== undefined ? r2(nt.pe) : '—'}</b> / 20.</p></div>`;
 }
 // ---------- Meta de XP: cuánto lleva vs. lo esperado ----------
 function metaChart(x) {
@@ -614,10 +647,11 @@ async function elegir(id) {
   $('#panel').innerHTML = `
     <div class="phead"><div><div class="nom2">${esc(j.nombre)}</div><div class="sub2">${esc(j.alias)}${j.consultora ? ' · ' + esc(j.consultora) : ''}${j.rol_consultora ? ' · ' + esc(j.rol_consultora) : ''}</div></div><span style="display:flex;gap:8px;align-items:center"><a class="sbtn" href="alumno.html?ver=${j.id}#perfil" target="_blank" rel="noopener" style="text-decoration:none" title="Abre su portal tal como lo ve el alumno, en solo lectura">👁 Ver como alumno</a><button class="sbtn" onclick="verPrompt()" title="Arma un texto con los datos del alumno para pedirle a una IA un análisis y un plan">🤖 Prompt para IA</button><span class="niv big ${NIV[x.nivel][0]}">${NIV[x.nivel][1]} ${x.nivel}</span></span></div>
     ${x.al.length ? `<div class="alertas">${x.al.map(a => `<span><b>+${a[0]}</b> ${esc(a[1])}</span>`).join('')}</div>` : '<div class="alertas ok"><span>Sin alertas: va bien.</span></div>'}
-    ${x.fb?.mot.length ? `<div class="fbrec"><span class="fbico">💬</span><div><b>Te recomendamos darle feedback</b>${x.fb.mot.map(m => `<small class="m-${m[0]}">• ${esc(m[1])}</small>`).join('')}<small class="gris2">${x.fb.ult ? `Último feedback: hace ${x.fb.dias} día(s).` : 'Todavía no le has dado feedback.'} Puedes marcarlo como visible para que lo lea en su perfil.</small></div><button class="btn green" onclick="irFeedback()">✍️ Escribir feedback</button></div>` : ''}
+    ${x.fb?.mot.length ? `<div class="fbrec" role="alert"><span class="fbico">💬</span><div class="fbtx"><b>Feedback sugerido:</b> ${x.fb.mot.map(m => `<span class="m-${m[0]}">${esc(m[1])}</span>`).join('<i> · </i>')}${x.fb.ult ? `<small class="gris2"> Último: hace ${x.fb.dias} día(s).</small>` : ''}</div><button class="btn green sm" onclick="irFeedback()" title="Puedes marcarlo como visible para que el alumno lo lea en su perfil">✍️ Escribir</button></div>` : ''}
     <div class="perfil">${x.perfiles.length || cartasEtq(x).length ? x.perfiles.map(p => `<div class="pfc ${PERF[p.k][2]}"><div class="pft">${PERF[p.k][0]} <b>${esc(PERF[p.k][1])}</b><small>${esc(p.txt)}</small></div><div class="pfa">💡 ${esc(PERF[p.k][3])}</div></div>`).join('') + cartasEtq(x).join('') : '<div class="vac2">Sin rasgos marcados todavía (se calculan con más semanas de datos).</div>'}</div>
     ${misionesHTML(x)}
     ${evoHTML(x)}
+    ${practHTML(x)}
     <div class="kpis">
       ${kpi('PE (prácticas)', r2(nt.pe ?? 0), '/ 20')}${kpi('PF actual', r2(nt.pf ?? 0), nt.condicion || '')}${kpi('EF mínimo', nt.condicion === 'APROBADO' ? '—' : Number(nt.ef_minimo) > 20 ? '> 20' : r2(nt.ef_minimo ?? 0), 'para aprobar')}
       ${kpi('Rendimiento', Math.round(x.rend * 100) + '%', 'vs. promedio clase')}${kpi('Asistencia', asis + '%', x.aus + ' ausencia(s)')}${kpi('Voz total', r1(x.vozTot), x.silencio + ' sem. en silencio')}
