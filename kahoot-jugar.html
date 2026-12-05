@@ -77,7 +77,7 @@ async function consultar() {
   if (clave !== CLAVE) { CLAVE = clave; pintar(); }
 }
 function reiniciar() { JUEGO = null; clearInterval(TP); buscar(); }
-const cab = d => `<div class="khmini"><span>${esc(d.nombre)}</span><span>${d.yo?.pos ? `Vas ${d.yo.pos}.º · ${fmt(d.yo.total)} pts` : ''}</span></div>`;
+const cab = d => `<div class="khmini"><span>${d.semana ? 'Semana ' + d.semana + ' · ' : ''}${esc(d.nombre)}</span><span>${d.yo?.pos ? `Vas ${d.yo.pos}.º · ${fmt(d.yo.total)} pts` : ''}</span></div>`;
 function rankHTML(d) { return `<div class="khrank">${(d.ranking || []).map(r => `<div class="${r.pos === d.yo?.pos ? 'yo' : ''}"><b>${r.pos}</b>${kav(r.alias, r.avatar)}<span>${esc(r.alias)}</span><i>${fmt(r.pts)}</i></div>`).join('')}</div>`; }
 function textoCorrecta(p, cor) {
   const o = p.opciones || [];
