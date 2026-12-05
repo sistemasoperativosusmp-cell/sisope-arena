@@ -41,7 +41,6 @@ details.imp{border:2px dashed var(--line);border-radius:12px;padding:10px 14px;m
       <div class="acc" style="margin-bottom:10px"><select id="selSet" style="min-width:260px" onchange="pintarSem()"></select>
         <label style="font-weight:800;font-size:13px;color:var(--mute)">Segundos por pregunta <select id="selSeg"><option>15</option><option selected>20</option><option>25</option><option>30</option><option>45</option></select></label>
         <button class="btn green big" onclick="iniciarJuego()">▶ Iniciar en esta aula</button></div>
-      <div id="hist"></div>
     </section>
     <section class="card">
       <h2 class="pix">📚 BANCO DE PREGUNTAS</h2>
@@ -57,6 +56,10 @@ details.imp{border:2px dashed var(--line);border-radius:12px;padding:10px 14px;m
           <code>O | Pregunta | paso 1 | paso 2 | paso 3 | paso 4</code> (ordenamiento: escribe los pasos <b>en el orden correcto</b>, el sistema los mezcla)</p>
         <textarea id="bulk" placeholder="VF | Un hipervisor tipo 1 se instala sobre un sistema operativo anfitrión | F"></textarea>
         <div class="acc" style="margin-top:8px"><button class="btn green" onclick="importar()">Importar al set elegido</button><span class="help" id="bulkMsg" style="margin:0"></span></div></details>
+    </section>
+    <section class="card">
+      <h2 class="pix">🕘 HISTORIAL DE PARTIDAS</h2>
+      <div id="hist"></div>
     </section>
   </div>
 </main>
@@ -189,8 +192,8 @@ async function importar() {
 }
 // ---------- Jugar ----------
 function pintarHist() {
-  $('#hist').innerHTML = JUEGOS.length ? '<small>Últimos Kahoot de esta aula</small>' + JUEGOS.map(g => `<div class="row"><div><b>${esc(g.nombre)}</b> <small>${new Date(g.creado).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })} · ${(g.preguntas || []).length} preguntas${g.semana ? ' · ' + esc(semTxt(g.semana)) : ''}</small></div>
-    <div class="acc">${g.estado === 'en_curso' ? '<span class="tg y">EN CURSO</span>' : g.estado === 'cancelado' ? '<span class="tg">Cancelado</span>' : '<span class="tg g">Terminado</span>'}${g.estado === 'terminado' ? (g.guardado ? '<span class="tg g">✓ Puntaje guardado</span>' : '<span class="tg y">Sin guardar</span>') : ''}${g.estado === 'cancelado' ? '' : `<button class="btn ghost" style="color:var(--navy);border-color:var(--line)" onclick="abrirEscena(${g.id})">${g.estado === 'en_curso' ? '📺 Volver a la pantalla' : '🏆 Ver podio / guardar'}</button>`}</div></div>`).join('') : '';
+  $('#hist').innerHTML = JUEGOS.length ? '<small>Últimas partidas de esta aula</small>' + JUEGOS.map(g => `<div class="row"><div><b>${esc(g.nombre)}</b> <small>${new Date(g.creado).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })} · ${(g.preguntas || []).length} preguntas${g.semana ? ' · ' + esc(semTxt(g.semana)) : ''}</small></div>
+    <div class="acc">${g.estado === 'en_curso' ? '<span class="tg y">EN CURSO</span>' : g.estado === 'cancelado' ? '<span class="tg">Cancelado</span>' : '<span class="tg g">Terminado</span>'}${g.estado === 'terminado' ? (g.guardado ? '<span class="tg g">✓ Puntaje guardado</span>' : '<span class="tg y">Sin guardar</span>') : ''}${g.estado === 'cancelado' ? '' : `<button class="btn ghost" style="color:var(--navy);border-color:var(--line)" onclick="abrirEscena(${g.id})">${g.estado === 'en_curso' ? '📺 Volver a la pantalla' : '🏆 Ver podio / guardar'}</button>`}</div></div>`).join('') : '<div class="help">Aún no hay partidas en esta aula.</div>';
 }
 async function iniciarJuego() {
   const set = Number($('#selSet').value); if (!set) { toast('Elige o crea un set', true); return; }
