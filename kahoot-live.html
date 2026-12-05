@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Kahoot en vivo</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612050801">
+<link rel="stylesheet" href="assets/app.css?v=202612050840">
 <style>
 .kl{display:flex;flex-direction:column;gap:16px;max-width:1040px;margin:0 auto}
 .kl .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:10px 0}
@@ -64,9 +64,9 @@ details.imp{border:2px dashed var(--line);border-radius:12px;padding:10px 14px;m
 <div class="dscene hide" id="scene"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612050801"></script>
-<script src="assets/comun.js?v=202612050801"></script>
-<script src="assets/sonidos.js?v=202612050801"></script>
+<script src="assets/config.js?v=202612050840"></script>
+<script src="assets/comun.js?v=202612050840"></script>
+<script src="assets/sonidos.js?v=202612050840"></script>
 <script>
 const FORMA = ['▲', '◆', '●', '■'], LET = ['A', 'B', 'C', 'D'], fmt = n => Number(n || 0).toLocaleString('es-PE');
 const TIPOS = { unica: 'Una opción', vf: 'Verdadero / Falso', multi: 'Selección múltiple', orden: 'Ordenamiento' };
@@ -198,7 +198,7 @@ function abrirEscena(id) {
   ESC = id; ST = null; CLAVE = ''; $('#scene').classList.remove('hide'); $('#scene').innerHTML = '<div class="dq">Conectando…</div>';
   clearInterval(TP); consultar(); TP = setInterval(consultar, 1500);
 }
-function cerrarEscena() { clearInterval(TP); cancelAnimationFrame(RAF); ESC = null; ST = null; $('#scene').classList.add('hide'); if (document.fullscreenElement) document.exitFullscreen?.(); cargarTodo(); }
+function cerrarEscena() { MUS.stop(); MTOK++; clearInterval(TP); cancelAnimationFrame(RAF); ESC = null; ST = null; $('#scene').classList.add('hide'); if (document.fullscreenElement) document.exitFullscreen?.(); cargarTodo(); }
 async function consultar() {
   if (!ESC) return;
   const { data, error } = await sb.rpc('kh_estado', { p_id: ESC }); if (error) { toast(error.message, true); return; } if (!data) return;
@@ -227,6 +227,14 @@ async function guardarPodio(auto) {
   if (ST) { ST.guardado = new Date().toISOString(); ST.semana = sem; ST.nGuardados = data; }
   toast(`🏆 Puntaje guardado en la semana ${sem} (${data} alumno(s))${auto === true ? ' · automático' : ''}`); CLAVE = ''; pintarEscena();
 }
+function musicaBtn(b) { const on = MUS.alternar(); b.textContent = on ? '🎵 Música' : '🔇 Sin música'; if (on) musicaEscena(); }
+let MTOK = 0;
+function musicaEscena() {
+  const d = ST; if (!d || !ESC) { MUS.stop(); return; }
+  if (d.estado === 'cancelado') { MUS.stop(); return; }
+  if (d.estado === 'terminado') { if (MUS.modo !== 'podio') { MUS.stop(); const t = ++MTOK; setTimeout(() => { if (t === MTOK && ST?.estado === 'terminado' && ESC) MUS.play('podio'); }, 3600); } return; }
+  MTOK++; MUS.play(d.fase === 'respondiendo' ? 'pregunta' : 'lobby');
+}
 function pantallaCompleta() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
 function rankEsc(d) { return `<div class="khrank">${(d.ranking || []).slice(0, 5).map(r => `<div><b>${r.pos}</b>${kav(r.alias, r.avatar)}<span>${esc(r.alias)}</span><i>${fmt(r.pts)}</i></div>`).join('') || '<div><span>Aún sin puntos</span></div>'}</div>`; }
 function opcionesEsc(d, rev) {
@@ -239,8 +247,8 @@ function opcionesEsc(d, rev) {
   return vistaOrden(o.length, p.id).map((i, k) => `<div class="dop c${k % 4}"><span class="fg">•</span><span>${esc(o[i])}</span></div>`).join('');
 }
 function pintarEscena() {
-  const d = ST, el = $('#scene'); cancelAnimationFrame(RAF); if (!d) return;
-  const barra = `<div class="dctl"><button onclick="pantallaCompleta()">⛶ Pantalla completa</button><button onclick="this.textContent=SND.alternar()?'🔊 Sonido':'🔇 Sin sonido'">${SND.activo ? '🔊 Sonido' : '🔇 Sin sonido'}</button>`;
+  const d = ST, el = $('#scene'); cancelAnimationFrame(RAF); if (!d) return; musicaEscena();
+  const barra = `<div class="dctl"><button onclick="pantallaCompleta()">⛶ Pantalla completa</button><button onclick="this.textContent=SND.alternar()?'🔊 Efectos':'🔇 Sin efectos'">${SND.activo ? '🔊 Efectos' : '🔇 Sin efectos'}</button><button onclick="musicaBtn(this)">${MUS.activo ? '🎵 Música' : '🔇 Sin música'}</button>`;
   if (d.estado === 'cancelado') { el.innerHTML = `<div class="dq">🚫 Kahoot cancelado</div><div class="dctl"><button class="go" onclick="cerrarEscena()">Cerrar</button></div>`; return; }
   if (d.estado === 'terminado') {
     const r = d.ranking || [], pod = i => r[i] ? `<div class="pc p${i + 1}"><span class="m">${['🥇', '🥈', '🥉'][i]}</span>${kav(r[i].alias, r[i].avatar)}<span class="n">${esc(r[i].alias)}</span><span class="s">${fmt(r[i].pts)} pts</span><div class="base">${i + 1}</div></div>` : '';
