@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612050955">
+<link rel="stylesheet" href="assets/app.css?v=202612051015">
 <style>
 .entr{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;background:#0f1733;border:2px solid #2a3766;border-radius:14px;padding:14px;transition:border-color .15s,transform .15s}
 .entr:hover{border-color:var(--gold);transform:translateY(-2px)}
@@ -123,9 +123,9 @@ body.observador .who .cambiar{display:none}
 <div class="tip hide" id="tip"></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612050955"></script>
-<script src="assets/insignias.js?v=202612050955"></script>
-<script src="assets/comun.js?v=202612050955"></script>
+<script src="assets/config.js?v=202612051015"></script>
+<script src="assets/insignias.js?v=202612051015"></script>
+<script src="assets/comun.js?v=202612051015"></script>
 <script>
 let EQ = [], ENL = [], INSR = {}, EQST = null;
 // Insignias visibles en el ranking: solo las que NO dependen de notas (las de nota se ven únicamente en el perfil propio)
@@ -530,7 +530,7 @@ function histHTML(L) {
   const bloques = [1, 2, 3, 4, 0].filter(k => G[k]).map(k => {
     const a = G[k], g = S(a.filter(x => x.pts > 0)), p = S(a.filter(x => x.pts < 0)), t = S(a), rom = ['', 'I', 'II', 'III', 'IV'][k];
     const nom = k ? `Unidad ${rom} · ${esc(UND_NOM(rom))}` : 'Otros movimientos (sin unidad)';
-    return `<details class="hund"${k === abierta ? ' open' : ''}><summary><b>${nom}</b><span class="st"><i class="g">${hPts(g)}</i> <i class="r">${p ? hPts(p) : '0'}</i> <em>= ${R(t)}</em> <small>(${a.length})</small></span></summary><div class="hpl">${a.map(fila).join('')}</div></details>`;
+    return `<details class="hund u${k}"${k === abierta ? ' open' : ''}><summary><b>${nom}</b><span class="st"><i class="g">${hPts(g)}</i> <i class="r">${p ? hPts(p) : '0'}</i> <em>= ${R(t)}</em> <small>(${a.length})</small></span></summary><div class="hpl">${a.map(fila).join('')}</div></details>`;
   }).join('');
   return `<div class="hpw"><div class="tot"><span>Ganados <b class="g">${hPts(gan)}</b></span><span>Perdidos <b class="r">${per ? hPts(per) : '0'}</b></span><span>Total <b>${R(S(L))}</b></span></div>${bloques}</div>`;
 }

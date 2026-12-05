@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Progreso</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612050955">
+<link rel="stylesheet" href="assets/app.css?v=202612051015">
 <style>
 .evo{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .evo0{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -87,9 +87,9 @@ details.mis[open]>summary{margin-bottom:10px}
 <div class="modal hide" id="mAud" onclick="if (event.target === this) this.classList.add('hide')"><div class="box plain det"><div class="dethead"><h2 class="pix" style="color:var(--navy)">AUDITORÍA DE PUNTAJE</h2><button class="sbtn" onclick="$('#mAud').classList.add('hide')">✕ Cerrar</button></div><div id="mAudCuerpo" style="width:100%"><div class="vac2">Revisando…</div></div></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612050955"></script>
-<script src="assets/insignias.js?v=202612050955"></script>
-<script src="assets/comun.js?v=202612050955"></script>
+<script src="assets/config.js?v=202612051015"></script>
+<script src="assets/insignias.js?v=202612051015"></script>
+<script src="assets/comun.js?v=202612051015"></script>
 <script>
 const C_AL = '#6f3cc3', C_CL = '#e0742a';
 const CAT = [['jm', 'Juego del Miedo'], ['gr', 'Trabajo grupal'], ['lab', 'Laboratorio'], ['foro', 'Foro'], ['quiz', 'Quiz'], ['kah', 'Kahoot']];
@@ -777,7 +777,7 @@ function histHTML(L) {
   const bloques = [1, 2, 3, 4, 0].filter(k => G[k]).map(k => {
     const a = G[k], g = S(a.filter(x => x.pts > 0)), p = S(a.filter(x => x.pts < 0)), t = S(a), rom = ['', 'I', 'II', 'III', 'IV'][k];
     const nom = k ? `Unidad ${rom} · ${esc(UND_NOM(rom))}` : 'Otros movimientos (sin unidad)';
-    return `<details class="hund"${k === abierta ? ' open' : ''}><summary><b>${nom}</b><span class="st"><i class="g">${hPts(g)}</i> <i class="r">${p ? hPts(p) : '0'}</i> <em>= ${R(t)}</em> <small>(${a.length})</small></span></summary><div class="hpl">${a.map(fila).join('')}</div></details>`;
+    return `<details class="hund u${k}"${k === abierta ? ' open' : ''}><summary><b>${nom}</b><span class="st"><i class="g">${hPts(g)}</i> <i class="r">${p ? hPts(p) : '0'}</i> <em>= ${R(t)}</em> <small>(${a.length})</small></span></summary><div class="hpl">${a.map(fila).join('')}</div></details>`;
   }).join('');
   return `<div class="hpw"><div class="tot"><span>Ganados <b class="g">${hPts(gan)}</b></span><span>Perdidos <b class="r">${per ? hPts(per) : '0'}</b></span><span>Total <b>${R(S(L))}</b></span></div>${bloques}</div>`;
 }

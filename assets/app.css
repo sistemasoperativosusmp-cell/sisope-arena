@@ -905,3 +905,15 @@ body.arena .pie{color:#8fa0bf}
 .hund .hpl{max-height:360px;padding:4px}
 .arena .hund{background:#101a3d;border-color:#2a3766}.arena .hund>summary{background:#16204a}
 .arena .hund .st i.g{color:#7dff6a}.arena .hund .st i.r{color:#ff6b7d}
+
+/* Color por unidad: I morado · II verde · III amarillo · IV azul */
+.hund{--uc:#8a94b0;--ub:#f3f5fc;border-left:6px solid var(--uc)}
+.hund>summary{background:var(--ub)}
+.hund>summary b{color:var(--uc);filter:brightness(.8)}
+.hund.u1{--uc:#7b3fe4;--ub:#efe7fd}.hund.u2{--uc:#1f9d3a;--ub:#e3f5e7}.hund.u3{--uc:#e0a800;--ub:#fff4cc}.hund.u4{--uc:#2d6ee0;--ub:#e1ecfd}
+.hund.u3>summary b{color:#8a6500;filter:none}
+.arena .hund{border-color:var(--uc)}
+.arena .hund>summary{background:color-mix(in srgb,var(--uc) 22%,#101a3d)}
+.arena .hund>summary b,.arena .hund.u3>summary b{color:#fff;filter:none}
+.arena .hund.u1{--uc:#a678ff}.arena .hund.u2{--uc:#3ddc66}.arena .hund.u3{--uc:#ffd23f}.arena .hund.u4{--uc:#4da3ff}
+.hund .hpl .hr{border-left:3px solid var(--uc);margin-left:2px}
