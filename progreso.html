@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Progreso</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612050930">
+<link rel="stylesheet" href="assets/app.css?v=202612050955">
 <style>
 .evo{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .evo0{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -87,9 +87,9 @@ details.mis[open]>summary{margin-bottom:10px}
 <div class="modal hide" id="mAud" onclick="if (event.target === this) this.classList.add('hide')"><div class="box plain det"><div class="dethead"><h2 class="pix" style="color:var(--navy)">AUDITORÍA DE PUNTAJE</h2><button class="sbtn" onclick="$('#mAud').classList.add('hide')">✕ Cerrar</button></div><div id="mAudCuerpo" style="width:100%"><div class="vac2">Revisando…</div></div></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612050930"></script>
-<script src="assets/insignias.js?v=202612050930"></script>
-<script src="assets/comun.js?v=202612050930"></script>
+<script src="assets/config.js?v=202612050955"></script>
+<script src="assets/insignias.js?v=202612050955"></script>
+<script src="assets/comun.js?v=202612050955"></script>
 <script>
 const C_AL = '#6f3cc3', C_CL = '#e0742a';
 const CAT = [['jm', 'Juego del Miedo'], ['gr', 'Trabajo grupal'], ['lab', 'Laboratorio'], ['foro', 'Foro'], ['quiz', 'Quiz'], ['kah', 'Kahoot']];
@@ -673,13 +673,13 @@ async function elegir(id) {
       <div class="pbox ancho2"><h4>Insignias <small>(${x.ins.filter(i => i[4]).length} de ${x.ins.length} · las grises aún no las gana)</small></h4><div class="dins">${x.ins.map(i => insMini(i)).join('')}</div></div>
       <div class="pbox"><h4>Medallas <small>(automáticas y otorgadas por ti)</small></h4><div id="medPanel"><div class="vac2">Cargando…</div></div></div>
       <div class="pbox"><h4>⚔️ Duelos <small>(al aprobar, suman y restan de verdad)</small></h4><div id="duePanel"><div class="vac2">Cargando…</div></div></div>
-      <div class="pbox ancho2"><h4>🧾 Historial de puntos <small>(todo lo que ganó y perdió, por fecha)</small></h4><div id="histPanel"><div class="vac2">Cargando…</div></div></div>
       <div class="pbox"><h4>Etiquetas registradas</h4>${etq.length ? etq.map(o => `<div class="etqs-s"><b>S${o.semana}</b>${o.etiquetas.map(e => `<span class="tag ${ETQ[e]?.tipo === 'Positivo' ? 'okt' : ETQ[e]?.tipo === 'Apoyo' ? 'apo' : 'et'}" title="${esc(ETQ[e]?.consejo || '')}">${esc(ETQ[e]?.emoji || '')} ${esc(e)}</span>`).join('')}</div>`).join('') : '<div class="vac2">Sin etiquetas.</div>'}</div>
       <div class="pbox fb"><h4>Feedback para el alumno</h4>
         <textarea id="fbTxt" rows="3" placeholder="Ej.: Participaste más en el debate, sigue así. Revisa el laboratorio de DNS y pregúntame tus dudas."></textarea>
         <div class="fbacc"><label><input type="checkbox" id="fbVis"> Visible para el alumno en su perfil</label><button class="btn green" onclick="guardarFb()">Guardar feedback</button></div>
         <div id="fbLista"><div class="vac2">Cargando…</div></div>
       </div>
+      <div class="pbox ancho2"><h4>🧾 Historial de puntos <small>(todo lo que ganó y perdió, por unidad y fecha)</small></h4><div id="histPanel"><div class="vac2">Cargando…</div></div></div>
     </div>`;
   activarTips(); cargarFb(); cargarMed(); cargarDuelos(); cargarSkills(); cargarHist();
 }
@@ -765,12 +765,21 @@ function meritoDe(lista) { const cnt = {}; lista.forEach(m => cnt[m.tipo] = (cnt
 // ---------- Duelos: libro de puntos (la docente aprueba) ----------
 const dF = v => String(Math.round(v * 100) / 100), dSg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + dF(Math.abs(v));
 const hPts = v => { const a = Math.round(Math.abs(Number(v)) * 10) / 10; return (v > 0 ? '+' : '−') + String(a).replace('.', ',').replace(/,0$/, ''); };
+const UND_NOM = r => tituloU(r);
 const hFecha = f => f ? `${Number(f.slice(8, 10))}/${Number(f.slice(5, 7))}` : '—';
 function histHTML(L) {
   if (!L.length) return '<div class="vac2 gris">Aún no hay movimientos de puntos.</div>';
-  const tot = L.reduce((a, x) => a + Number(x.pts), 0), gan = L.filter(x => x.pts > 0).reduce((a, x) => a + Number(x.pts), 0), per = L.filter(x => x.pts < 0).reduce((a, x) => a + Number(x.pts), 0);
-  return `<div class="hpw"><div class="tot"><span>Ganados <b class="g">${hPts(gan)}</b></span><span>Perdidos <b class="r">${per ? hPts(per) : '0'}</b></span><span>Total <b>${Math.round(tot * 10) / 10}</b></span></div>
-    <div class="hpl">${L.map(x => `<div class="hr"><span class="d">${hFecha(x.fecha)} <small>S${x.semana}</small></span><b class="${x.pts > 0 ? 'p' : 'n'}">${hPts(x.pts)}</b><span>${esc(x.concepto)}</span></div>`).join('')}</div></div>`;
+  const S = a => a.reduce((t, x) => t + Number(x.pts), 0), R = v => Math.round(v * 10) / 10;
+  const gan = S(L.filter(x => x.pts > 0)), per = S(L.filter(x => x.pts < 0));
+  const und = s => { const p = Number(String(SEMS[s]?.practica || '').replace(/\D/g, '')); return p >= 1 && p <= 4 ? p : 0; };
+  const G = {}; L.forEach(x => (G[und(x.semana)] = G[und(x.semana)] || []).push(x));
+  const abierta = und(L[0].semana), fila = x => `<div class="hr"><span class="d">${hFecha(x.fecha)} <small>S${x.semana}</small></span><b class="${x.pts > 0 ? 'p' : 'n'}">${hPts(x.pts)}</b><span>${esc(x.concepto)}</span></div>`;
+  const bloques = [1, 2, 3, 4, 0].filter(k => G[k]).map(k => {
+    const a = G[k], g = S(a.filter(x => x.pts > 0)), p = S(a.filter(x => x.pts < 0)), t = S(a), rom = ['', 'I', 'II', 'III', 'IV'][k];
+    const nom = k ? `Unidad ${rom} · ${esc(UND_NOM(rom))}` : 'Otros movimientos (sin unidad)';
+    return `<details class="hund"${k === abierta ? ' open' : ''}><summary><b>${nom}</b><span class="st"><i class="g">${hPts(g)}</i> <i class="r">${p ? hPts(p) : '0'}</i> <em>= ${R(t)}</em> <small>(${a.length})</small></span></summary><div class="hpl">${a.map(fila).join('')}</div></details>`;
+  }).join('');
+  return `<div class="hpw"><div class="tot"><span>Ganados <b class="g">${hPts(gan)}</b></span><span>Perdidos <b class="r">${per ? hPts(per) : '0'}</b></span><span>Total <b>${R(S(L))}</b></span></div>${bloques}</div>`;
 }
 async function cargarHist() {
   const id = SEL, el = $('#histPanel'); if (!el) return;

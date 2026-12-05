@@ -890,3 +890,18 @@ body.arena .pie{color:#8fa0bf}
 .anav a{flex:none;white-space:nowrap}
 .arena{overflow-x:hidden}
 @media(max-width:640px){.atop{gap:8px;padding-left:10px;padding-right:10px}.atop .who{flex-wrap:wrap;gap:8px;font-size:12px}.atop .anav{order:3;width:100%}}
+
+/* Historial de puntos por unidad */
+.hfull{grid-column:1/-1}
+.hfull h2 small{font-size:11px;opacity:.7;margin-left:6px}
+.hund{border:1px solid #d9e0f1;border-radius:12px;margin-bottom:8px;overflow:hidden;background:#fff}
+.hund>summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;font-size:14px;background:#f3f5fc;list-style:none}
+.hund>summary::-webkit-details-marker{display:none}
+.hund>summary::before{content:"▸";margin-right:6px;transition:transform .15s}
+.hund[open]>summary::before{transform:rotate(90deg)}
+.hund>summary b{flex:1;min-width:150px}
+.hund .st{font-weight:800;font-size:13px;white-space:nowrap}
+.hund .st i{font-style:normal}.hund .st i.g{color:#1f8a2b}.hund .st i.r{color:#d0283b}.hund .st em{font-style:normal}.hund .st small{color:#8a94b0}
+.hund .hpl{max-height:360px;padding:4px}
+.arena .hund{background:#101a3d;border-color:#2a3766}.arena .hund>summary{background:#16204a}
+.arena .hund .st i.g{color:#7dff6a}.arena .hund .st i.r{color:#ff6b7d}

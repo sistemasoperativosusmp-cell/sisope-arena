@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612050940">
+<link rel="stylesheet" href="assets/app.css?v=202612050955">
 <style>
 .entr{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;background:#0f1733;border:2px solid #2a3766;border-radius:14px;padding:14px;transition:border-color .15s,transform .15s}
 .entr:hover{border-color:var(--gold);transform:translateY(-2px)}
@@ -88,13 +88,13 @@ body.observador .who .cambiar{display:none}
   <section class="vista hide" id="v-puntajes">
     <div class="acol">
       <div class="chips2" id="chips"></div>
-      <div class="panel"><h2 class="pix">MI HISTORIAL DE PUNTOS</h2><div id="histor"><div class="gris">Cargando…</div></div></div>
       <div class="panel"><div class="mp" id="mp"></div><p class="gris">Cada práctica vale como máximo 20. Si la suma de tus semanas pasa de 20, se toma 20. “—” = no hubo o aún no se califica.</p></div>
     </div>
     <div class="aside">
       <div class="panel"><h2 class="pix">AVANCE VS OBJETIVO</h2><div id="avance"></div></div>
       <div class="panel"><h2 class="pix">EXÁMENES</h2><div id="examenes"></div></div>
     </div>
+    <div class="panel hfull"><h2 class="pix">MI HISTORIAL DE PUNTOS <small>por unidad</small></h2><div id="histor"><div class="gris">Cargando…</div></div></div>
   </section>
 
   <!-- A4 · ENTRENAMIENTO (actividades de práctica + enlaces) -->
@@ -123,9 +123,9 @@ body.observador .who .cambiar{display:none}
 <div class="tip hide" id="tip"></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612050940"></script>
-<script src="assets/insignias.js?v=202612050940"></script>
-<script src="assets/comun.js?v=202612050940"></script>
+<script src="assets/config.js?v=202612050955"></script>
+<script src="assets/insignias.js?v=202612050955"></script>
+<script src="assets/comun.js?v=202612050955"></script>
 <script>
 let EQ = [], ENL = [], INSR = {}, EQST = null;
 // Insignias visibles en el ranking: solo las que NO dependen de notas (las de nota se ven únicamente en el perfil propio)
@@ -518,12 +518,21 @@ async function pintarSkills() {
 
 // ---------- A3 · Mis puntajes ----------
 const hPts = v => { const a = Math.round(Math.abs(Number(v)) * 10) / 10; return (v > 0 ? '+' : '−') + String(a).replace('.', ',').replace(/,0$/, ''); };
+const UND_NOM = r => ((CFG['TituloUnidad' + r] || '').trim()) || ({ I: 'Virtualización', II: 'Administración de identidad y accesos', III: 'Servicios de infraestructura de red', IV: 'Plataformas de tipo empresarial' })[r];
 const hFecha = f => f ? `${Number(f.slice(8, 10))}/${Number(f.slice(5, 7))}` : '—';
 function histHTML(L) {
   if (!L.length) return '<div class="vac2 gris">Aún no hay movimientos de puntos.</div>';
-  const tot = L.reduce((a, x) => a + Number(x.pts), 0), gan = L.filter(x => x.pts > 0).reduce((a, x) => a + Number(x.pts), 0), per = L.filter(x => x.pts < 0).reduce((a, x) => a + Number(x.pts), 0);
-  return `<div class="hpw"><div class="tot"><span>Ganados <b class="g">${hPts(gan)}</b></span><span>Perdidos <b class="r">${per ? hPts(per) : '0'}</b></span><span>Total <b>${Math.round(tot * 10) / 10}</b></span></div>
-    <div class="hpl">${L.map(x => `<div class="hr"><span class="d">${hFecha(x.fecha)} <small>S${x.semana}</small></span><b class="${x.pts > 0 ? 'p' : 'n'}">${hPts(x.pts)}</b><span>${esc(x.concepto)}</span></div>`).join('')}</div></div>`;
+  const S = a => a.reduce((t, x) => t + Number(x.pts), 0), R = v => Math.round(v * 10) / 10;
+  const gan = S(L.filter(x => x.pts > 0)), per = S(L.filter(x => x.pts < 0));
+  const und = s => { const p = Number(String(SEMS[s]?.practica || '').replace(/\D/g, '')); return p >= 1 && p <= 4 ? p : 0; };
+  const G = {}; L.forEach(x => (G[und(x.semana)] = G[und(x.semana)] || []).push(x));
+  const abierta = und(L[0].semana), fila = x => `<div class="hr"><span class="d">${hFecha(x.fecha)} <small>S${x.semana}</small></span><b class="${x.pts > 0 ? 'p' : 'n'}">${hPts(x.pts)}</b><span>${esc(x.concepto)}</span></div>`;
+  const bloques = [1, 2, 3, 4, 0].filter(k => G[k]).map(k => {
+    const a = G[k], g = S(a.filter(x => x.pts > 0)), p = S(a.filter(x => x.pts < 0)), t = S(a), rom = ['', 'I', 'II', 'III', 'IV'][k];
+    const nom = k ? `Unidad ${rom} · ${esc(UND_NOM(rom))}` : 'Otros movimientos (sin unidad)';
+    return `<details class="hund"${k === abierta ? ' open' : ''}><summary><b>${nom}</b><span class="st"><i class="g">${hPts(g)}</i> <i class="r">${p ? hPts(p) : '0'}</i> <em>= ${R(t)}</em> <small>(${a.length})</small></span></summary><div class="hpl">${a.map(fila).join('')}</div></details>`;
+  }).join('');
+  return `<div class="hpw"><div class="tot"><span>Ganados <b class="g">${hPts(gan)}</b></span><span>Perdidos <b class="r">${per ? hPts(per) : '0'}</b></span><span>Total <b>${R(S(L))}</b></span></div>${bloques}</div>`;
 }
 let HIST_AT = 0;
 async function cargarHist() {
