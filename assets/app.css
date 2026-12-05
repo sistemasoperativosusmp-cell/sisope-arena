@@ -863,3 +863,30 @@ body.arena .pie{color:#8fa0bf}
 .aud{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid var(--line)}
 .aud i{font-style:normal;font-size:18px}.aud b{display:block}.aud small{color:var(--mute);font-weight:700}
 .hpw .tot .g{color:#1f8a2b}.hpw .tot .r{color:#d0283b}.arena .hpw .tot .g{color:#7dff6a}.arena .hpw .tot .r{color:#ff6b7d}
+
+/* Podio del ranking: que no se salga de la pantalla en el celular */
+.vista,.acol,.aside{min-width:0}
+.podio3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pod{min-width:0;overflow:hidden}
+.pod b,.pod small{max-width:100%;overflow-wrap:anywhere}
+.pins{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:100%}
+@media(max-width:640px){
+  .podio3{gap:6px}
+  .pod{padding:10px 4px;border-width:2px;gap:2px}
+  .pod.p1{padding-top:12px;padding-bottom:12px}
+  .pod.p2,.pod.p3{margin-top:18px}
+  .pav,.pod.p1 .pav{width:46px;height:46px;border-radius:10px}
+  .pod.p1 .pav{width:56px;height:56px}
+  .pod b{font-size:13px}
+  .pod small{font-size:10px;line-height:1.2}
+  .ppos{font-size:13px}
+  .pxp{font-size:12px}.phoy{font-size:10px}
+  .pins .pimg{width:22px;height:22px}.pins i{font-size:10px}
+}
+/* Menú del alumno en el celular: se desplaza de lado y no ensancha la página */
+.atop{flex-wrap:wrap;max-width:100%}
+.anav{max-width:100%;min-width:0;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.anav::-webkit-scrollbar{display:none}
+.anav a{flex:none;white-space:nowrap}
+.arena{overflow-x:hidden}
+@media(max-width:640px){.atop{gap:8px;padding-left:10px;padding-right:10px}.atop .who{flex-wrap:wrap;gap:8px;font-size:12px}.atop .anav{order:3;width:100%}}
