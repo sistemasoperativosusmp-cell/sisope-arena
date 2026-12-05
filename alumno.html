@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612050801">
+<link rel="stylesheet" href="assets/app.css?v=202612050930">
 <style>
 .entr{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;background:#0f1733;border:2px solid #2a3766;border-radius:14px;padding:14px;transition:border-color .15s,transform .15s}
 .entr:hover{border-color:var(--gold);transform:translateY(-2px)}
@@ -88,6 +88,7 @@ body.observador .who .cambiar{display:none}
   <section class="vista hide" id="v-puntajes">
     <div class="acol">
       <div class="chips2" id="chips"></div>
+      <div class="panel"><h2 class="pix">MI HISTORIAL DE PUNTOS</h2><div id="histor"><div class="gris">Cargando…</div></div></div>
       <div class="panel"><div class="mp" id="mp"></div><p class="gris">Cada práctica vale como máximo 20. Si la suma de tus semanas pasa de 20, se toma 20. “—” = no hubo o aún no se califica.</p></div>
     </div>
     <div class="aside">
@@ -122,9 +123,9 @@ body.observador .who .cambiar{display:none}
 <div class="tip hide" id="tip"></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612050801"></script>
-<script src="assets/insignias.js?v=202612050801"></script>
-<script src="assets/comun.js?v=202612050801"></script>
+<script src="assets/config.js?v=202612050930"></script>
+<script src="assets/insignias.js?v=202612050930"></script>
+<script src="assets/comun.js?v=202612050930"></script>
 <script>
 let EQ = [], ENL = [], INSR = {}, EQST = null;
 // Insignias visibles en el ranking: solo las que NO dependen de notas (las de nota se ven únicamente en el perfil propio)
@@ -276,7 +277,7 @@ function pintarMedallas() {
 function partes(d) {
   const k = n(d.kahoot_pos), podio = SEMS[d.semana]?.kahoot_podio || 3, c = (x, def) => (CFG[x] === undefined || CFG[x] === null || CFG[x] === '' ? def : Number(CFG[x]));
   const kah = !k || k >= 99 || d.asistencia === 'Ausente' ? 0 : k === 1 ? c('KahootP1', 1) : k === 2 ? c('KahootP2', 0.5) : k === 3 ? c('KahootP3', 0) : k <= podio ? c('KahootExtra', 0) : 0;
-  return { gr: n(d.gr_comunicacion) + n(d.gr_tecnico) + n(d.gr_analisis), lab: n(d.lab) + n(d.lab_bonus), quiz: n(d.quiz), foro: n(d.foro_tecnico) + n(d.foro_analisis) + n(d.foro_bonus), kah, jm: n(d.jm_aciertos) * (c('JMAcierto') || 0.5) - n(d.jm_fallos) * (c('JMFallo') || 0.5), ext: n(d.extra) - n(d.falta) };
+  return { gr: n(d.gr_comunicacion) + n(d.gr_tecnico) + n(d.gr_analisis), lab: n(d.lab) + n(d.lab_bonus), quiz: n(d.quiz), foro: n(d.foro_tecnico) + n(d.foro_analisis) + n(d.foro_bonus), kah, jm: n(d.jm_aciertos) * c('JMAcierto', 0.5) - n(d.jm_fallos) * c('JMFallo', 0.5), ext: n(d.extra) - n(d.falta) };
 }
 const voz = d => n(d.jm_aciertos) + n(d.part_vol) + (VOZ_GR[d.participacion_grupal] || 0);
 
@@ -516,7 +517,22 @@ async function pintarSkills() {
 }
 
 // ---------- A3 · Mis puntajes ----------
+const hPts = v => { const a = Math.round(Math.abs(Number(v)) * 10) / 10; return (v > 0 ? '+' : '−') + String(a).replace('.', ',').replace(/,0$/, ''); };
+const hFecha = f => f ? `${Number(f.slice(8, 10))}/${Number(f.slice(5, 7))}` : '—';
+function histHTML(L) {
+  if (!L.length) return '<div class="vac2 gris">Aún no hay movimientos de puntos.</div>';
+  const tot = L.reduce((a, x) => a + Number(x.pts), 0), gan = L.filter(x => x.pts > 0).reduce((a, x) => a + Number(x.pts), 0), per = L.filter(x => x.pts < 0).reduce((a, x) => a + Number(x.pts), 0);
+  return `<div class="hpw"><div class="tot"><span>Ganados <b class="g">${hPts(gan)}</b></span><span>Perdidos <b class="r">${per ? hPts(per) : '0'}</b></span><span>Total <b>${Math.round(tot * 10) / 10}</b></span></div>
+    <div class="hpl">${L.map(x => `<div class="hr"><span class="d">${hFecha(x.fecha)} <small>S${x.semana}</small></span><b class="${x.pts > 0 ? 'p' : 'n'}">${hPts(x.pts)}</b><span>${esc(x.concepto)}</span></div>`).join('')}</div></div>`;
+}
+let HIST_AT = 0;
+async function cargarHist() {
+  const el = $('#histor'); if (!el || !YO || Date.now() - HIST_AT < 20000) return; HIST_AT = Date.now();
+  const { data, error } = await sb.rpc('historial_puntos', { p_jugador: YO.id });
+  el.innerHTML = error ? `<div class="gris">${/schema cache|does not exist/i.test(error.message) ? 'Tu docente aún no activó el historial.' : esc(error.message)}</div>` : histHTML(data || []);
+}
 function pintarPuntajes() {
+  cargarHist();
   const prac = [...PRACS.filter(p => DET.some(d => d.practica === p))];
   $('#chips').innerHTML = ['Todas', ...prac].map(p => `<button class="${FILTRO === p ? 'on' : ''}" onclick="FILTRO='${p}';pintarPuntajes()">${p === 'Todas' ? 'Todas' : 'Práctica ' + p.slice(-1)}</button>`).join('');
   const cols = [['gr', 'Grupal'], ['lab', 'LAB'], ['quiz', 'Quiz'], ['foro', 'Foro'], ['kah', 'Kahoot'], ['jm', 'Miedo'], ['ext', 'Extra']];

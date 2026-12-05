@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Progreso</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612050801">
+<link rel="stylesheet" href="assets/app.css?v=202612050930">
 <style>
 .evo{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .evo0{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -59,6 +59,7 @@ details.mis[open]>summary{margin-bottom:10px}
       <input id="buscar" placeholder="Buscar nombre o alias">
       <button class="fbfil insb" onclick="verInsignias()">🏅 Insignias del aula</button>
       <button class="fbfil" onclick="verSeguimiento()">🎖️ ¿Hablan los tímidos? ¿Trabajan los flojos?</button>
+      <button class="fbfil" onclick="verAuditoria()">🧪 Auditoría de puntaje (¿todo cuadra?)</button>
       <button class="fbfil" onclick="verMerito()">🏅 Mérito por medallas (para tus puntos extra)</button>
       <div class="plorden">Ordenados del más crítico al mejor</div>
       <div id="lista"><div class="empty">Cargando…</div></div>
@@ -83,11 +84,12 @@ details.mis[open]>summary{margin-bottom:10px}
 <div class="modal hide" id="mSeg" onclick="if (event.target === this) this.classList.add('hide')"><div class="box plain det"><div class="dethead"><h2 class="pix" style="color:var(--navy)">SEGUIMIENTO DESDE LA MISIÓN 0</h2><button class="sbtn" onclick="$('#mSeg').classList.add('hide')">✕ Cerrar</button></div><div id="mSegCuerpo" style="width:100%"></div></div></div>
 <div class="modal hide" id="mMer" onclick="if (event.target === this) this.classList.add('hide')"><div class="box plain det"><div class="dethead"><h2 class="pix" style="color:var(--navy)">MÉRITO POR MEDALLAS</h2><button class="sbtn" onclick="$('#mMer').classList.add('hide')">✕ Cerrar</button></div><div id="mMerCuerpo" style="width:100%"><div class="vac2">Cargando…</div></div></div></div>
 <div class="modal hide" id="mIns" onclick="if (event.target === this) cerrarIns()"><div class="box plain det"><div class="dethead"><h2 class="pix" style="color:var(--navy)">INSIGNIAS DEL AULA</h2><button class="sbtn" onclick="cerrarIns()">✕ Cerrar</button></div><div id="mInsCuerpo" style="width:100%"></div></div></div>
+<div class="modal hide" id="mAud" onclick="if (event.target === this) this.classList.add('hide')"><div class="box plain det"><div class="dethead"><h2 class="pix" style="color:var(--navy)">AUDITORÍA DE PUNTAJE</h2><button class="sbtn" onclick="$('#mAud').classList.add('hide')">✕ Cerrar</button></div><div id="mAudCuerpo" style="width:100%"><div class="vac2">Revisando…</div></div></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612050801"></script>
-<script src="assets/insignias.js?v=202612050801"></script>
-<script src="assets/comun.js?v=202612050801"></script>
+<script src="assets/config.js?v=202612050930"></script>
+<script src="assets/insignias.js?v=202612050930"></script>
+<script src="assets/comun.js?v=202612050930"></script>
 <script>
 const C_AL = '#6f3cc3', C_CL = '#e0742a';
 const CAT = [['jm', 'Juego del Miedo'], ['gr', 'Trabajo grupal'], ['lab', 'Laboratorio'], ['foro', 'Foro'], ['quiz', 'Quiz'], ['kah', 'Kahoot']];
@@ -137,7 +139,7 @@ async function iniciar() {
 function partes(d) {
   const k = n(d.kahoot_pos), podio = SEMS[d.semana]?.kahoot_podio || 3, c = (x, def) => (CFG[x] === undefined || CFG[x] === null || CFG[x] === '' ? def : Number(CFG[x]));
   const kah = !k || k >= 99 || d.asistencia === 'Ausente' ? 0 : k === 1 ? c('KahootP1', 1) : k === 2 ? c('KahootP2', 0.5) : k === 3 ? c('KahootP3', 0) : k <= podio ? c('KahootExtra', 0) : 0;
-  return { jm: n(d.jm_aciertos) * (c('JMAcierto') || 0.5) - n(d.jm_fallos) * (c('JMFallo') || 0.5), gr: n(d.gr_comunicacion) + n(d.gr_tecnico) + n(d.gr_analisis) + n(d.extra) - n(d.falta), lab: n(d.lab) + n(d.lab_bonus), foro: n(d.foro_tecnico) + n(d.foro_analisis) + n(d.foro_bonus), quiz: n(d.quiz), kah };
+  return { jm: n(d.jm_aciertos) * c('JMAcierto', 0.5) - n(d.jm_fallos) * c('JMFallo', 0.5), gr: n(d.gr_comunicacion) + n(d.gr_tecnico) + n(d.gr_analisis) + n(d.extra) - n(d.falta), lab: n(d.lab) + n(d.lab_bonus), foro: n(d.foro_tecnico) + n(d.foro_analisis) + n(d.foro_bonus), quiz: n(d.quiz), kah };
 }
 const voz = d => n(d.jm_aciertos) + n(d.part_vol) + (VOZ_GR[d.participacion_grupal] || 0);
 const total = p => Object.values(p).reduce((a, b) => a + b, 0);
@@ -670,7 +672,8 @@ async function elegir(id) {
     <div class="pfila">
       <div class="pbox ancho2"><h4>Insignias <small>(${x.ins.filter(i => i[4]).length} de ${x.ins.length} · las grises aún no las gana)</small></h4><div class="dins">${x.ins.map(i => insMini(i)).join('')}</div></div>
       <div class="pbox"><h4>Medallas <small>(automáticas y otorgadas por ti)</small></h4><div id="medPanel"><div class="vac2">Cargando…</div></div></div>
-      <div class="pbox"><h4>⚔️ Duelos <small>(puntos que tú apruebas)</small></h4><div id="duePanel"><div class="vac2">Cargando…</div></div></div>
+      <div class="pbox"><h4>⚔️ Duelos <small>(al aprobar, suman y restan de verdad)</small></h4><div id="duePanel"><div class="vac2">Cargando…</div></div></div>
+      <div class="pbox ancho2"><h4>🧾 Historial de puntos <small>(todo lo que ganó y perdió, por fecha)</small></h4><div id="histPanel"><div class="vac2">Cargando…</div></div></div>
       <div class="pbox"><h4>Etiquetas registradas</h4>${etq.length ? etq.map(o => `<div class="etqs-s"><b>S${o.semana}</b>${o.etiquetas.map(e => `<span class="tag ${ETQ[e]?.tipo === 'Positivo' ? 'okt' : ETQ[e]?.tipo === 'Apoyo' ? 'apo' : 'et'}" title="${esc(ETQ[e]?.consejo || '')}">${esc(ETQ[e]?.emoji || '')} ${esc(e)}</span>`).join('')}</div>`).join('') : '<div class="vac2">Sin etiquetas.</div>'}</div>
       <div class="pbox fb"><h4>Feedback para el alumno</h4>
         <textarea id="fbTxt" rows="3" placeholder="Ej.: Participaste más en el debate, sigue así. Revisa el laboratorio de DNS y pregúntame tus dudas."></textarea>
@@ -678,7 +681,7 @@ async function elegir(id) {
         <div id="fbLista"><div class="vac2">Cargando…</div></div>
       </div>
     </div>`;
-  activarTips(); cargarFb(); cargarMed(); cargarDuelos(); cargarSkills();
+  activarTips(); cargarFb(); cargarMed(); cargarDuelos(); cargarSkills(); cargarHist();
 }
 const kpi = (t, v, s) => `<div class="kpi"><small>${t}</small><b>${v}</b><span>${esc(s)}</span></div>`;
 
@@ -761,6 +764,26 @@ const podioKahoot = jid => DET.filter(d => d.jugador_id === jid && d.asistencia 
 function meritoDe(lista) { const cnt = {}; lista.forEach(m => cnt[m.tipo] = (cnt[m.tipo] || 0) + 1); const mer = Object.entries(cnt).reduce((a, [t, c]) => a + (MERITO[t] ?? 1) * c, 0); return { cnt, mer }; }
 // ---------- Duelos: libro de puntos (la docente aprueba) ----------
 const dF = v => String(Math.round(v * 100) / 100), dSg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + dF(Math.abs(v));
+const hPts = v => { const a = Math.round(Math.abs(Number(v)) * 10) / 10; return (v > 0 ? '+' : '−') + String(a).replace('.', ',').replace(/,0$/, ''); };
+const hFecha = f => f ? `${Number(f.slice(8, 10))}/${Number(f.slice(5, 7))}` : '—';
+function histHTML(L) {
+  if (!L.length) return '<div class="vac2 gris">Aún no hay movimientos de puntos.</div>';
+  const tot = L.reduce((a, x) => a + Number(x.pts), 0), gan = L.filter(x => x.pts > 0).reduce((a, x) => a + Number(x.pts), 0), per = L.filter(x => x.pts < 0).reduce((a, x) => a + Number(x.pts), 0);
+  return `<div class="hpw"><div class="tot"><span>Ganados <b class="g">${hPts(gan)}</b></span><span>Perdidos <b class="r">${per ? hPts(per) : '0'}</b></span><span>Total <b>${Math.round(tot * 10) / 10}</b></span></div>
+    <div class="hpl">${L.map(x => `<div class="hr"><span class="d">${hFecha(x.fecha)} <small>S${x.semana}</small></span><b class="${x.pts > 0 ? 'p' : 'n'}">${hPts(x.pts)}</b><span>${esc(x.concepto)}</span></div>`).join('')}</div></div>`;
+}
+async function cargarHist() {
+  const id = SEL, el = $('#histPanel'); if (!el) return;
+  const { data, error } = await sb.rpc('historial_puntos', { p_jugador: id }); if (id !== SEL) return;
+  el.innerHTML = error ? `<div class="vac2">${/schema cache|does not exist/i.test(error.message) ? 'Falta ejecutar el script 47 en Supabase.' : esc(error.message)}</div>` : histHTML(data || []);
+}
+async function verAuditoria() {
+  $('#mAud').classList.remove('hide'); $('#mAudCuerpo').innerHTML = '<div class="vac2">Revisando…</div>';
+  const { data, error } = await sb.rpc('auditoria_puntos');
+  if (error) { $('#mAudCuerpo').innerHTML = `<div class="vac2">${/schema cache|does not exist/i.test(error.message) ? 'Falta ejecutar el script 47 en Supabase.' : esc(error.message)}</div>`; return; }
+  const ico = { ok: '✅', aviso: '⚠️', error: '❌' }, mal = (data || []).filter(x => x.nivel === 'error').length, av = (data || []).filter(x => x.nivel === 'aviso').length;
+  $('#mAudCuerpo').innerHTML = `<p class="help" style="margin-top:0">${mal ? `<b style="color:var(--red)">${mal} error(es)</b> por corregir.` : '<b style="color:var(--green)">Sin errores.</b>'} ${av ? `${av} aviso(s) para revisar.` : ''}</p>` + (data || []).map(x => `<div class="aud"><i>${ico[x.nivel] || '•'}</i><div><b>${esc(x.chequeo)}${x.n ? ` · ${x.n}` : ''}</b><small>${esc(x.detalle)}</small></div></div>`).join('');
+}
 async function cargarDuelos() {
   const id = SEL, el = $('#duePanel'); if (!el) return;
   const { data, error } = await sb.rpc('duelos_docente', { p_seccion: null });
