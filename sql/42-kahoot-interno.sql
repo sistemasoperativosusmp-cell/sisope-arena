@@ -39,6 +39,8 @@ create table if not exists public.kh_juegos (
   creado     timestamptz not null default now(),
   jugado     timestamptz
 );
+alter table public.kh_juegos add column if not exists semana int;          -- semana del set (el puntaje se guarda ahí)
+alter table public.kh_juegos add column if not exists guardado timestamptz; -- cuándo se pasó el podio al registro
 create index if not exists kh_juegos_sec_idx on public.kh_juegos (seccion_id, estado);
 create table if not exists public.kh_jugadores (
   juego_id   bigint not null references public.kh_juegos(id) on delete cascade,
@@ -104,15 +106,15 @@ $$;
 -- ---------- Docente: crear y conducir ----------
 drop function if exists public.kh_crear(bigint, int, int);
 create function public.kh_crear(p_set bigint, p_seccion int, p_seg int default 20) returns bigint language plpgsql security definer set search_path = public as $$
-declare v_ids bigint[]; v_nom text; v_id bigint;
+declare v_ids bigint[]; v_nom text; v_id bigint; v_sem int;
 begin
   if not public.es_docente() then raise exception 'Solo docentes'; end if;
   if exists (select 1 from public.kh_juegos where seccion_id = p_seccion and estado = 'en_curso') then raise exception 'Ya hay un Kahoot en curso en esta aula: termínalo o cancélalo'; end if;
-  select nombre into v_nom from public.kh_sets where id = p_set;
+  select nombre, semana into v_nom, v_sem from public.kh_sets where id = p_set;
   if v_nom is null then raise exception 'Set no encontrado'; end if;
   select array_agg(id order by orden, id) into v_ids from public.kh_preguntas where set_id = p_set and activa;
   if coalesce(array_length(v_ids, 1), 0) < 1 then raise exception 'Este set no tiene preguntas activas'; end if;
-  insert into public.kh_juegos (seccion_id, set_id, nombre, preguntas, seg) values (p_seccion, p_set, v_nom, v_ids, greatest(8, least(90, coalesce(p_seg, 20)))) returning id into v_id;
+  insert into public.kh_juegos (seccion_id, set_id, nombre, preguntas, seg, semana) values (p_seccion, p_set, v_nom, v_ids, greatest(8, least(90, coalesce(p_seg, 20))), v_sem) returning id into v_id;
   return v_id;
 end $$;
 
@@ -150,20 +152,22 @@ end $$;
 
 -- Pasa el podio al registro de siempre (detalle.kahoot_pos): 1.º, 2.º, 3.º; el resto que jugó = participó (99). Ausentes quedan fuera.
 drop function if exists public.kh_guardar(bigint, int);
-create function public.kh_guardar(p_id bigint, p_semana int) returns int language plpgsql security definer set search_path = public as $$
-declare g public.kh_juegos%rowtype; v_n int;
+create function public.kh_guardar(p_id bigint, p_semana int default null) returns int language plpgsql security definer set search_path = public as $$
+declare g public.kh_juegos%rowtype; v_n int; v_sem int;
 begin
   if not public.es_docente() then raise exception 'Solo docentes'; end if;
   select * into g from public.kh_juegos where id = p_id;
   if not found or g.estado <> 'terminado' then raise exception 'El Kahoot aún no termina'; end if;
+  v_sem := coalesce(p_semana, g.semana);
+  if v_sem is null then raise exception 'Elige la semana donde se guarda el puntaje'; end if;
   with rk as (select * from public.kh_ranking(p_id, array_length(g.preguntas, 1)))
   update public.detalle d set kahoot_pos = case when rk.pos <= 3 and rk.pts > 0 then rk.pos else 99 end
-    from rk where d.jugador_id = rk.jugador_id and d.semana = p_semana and d.asistencia <> 'Ausente';
+    from rk where d.jugador_id = rk.jugador_id and d.semana = v_sem and d.asistencia <> 'Ausente';
   get diagnostics v_n = row_count;
+  update public.kh_juegos set semana = v_sem, guardado = now() where id = p_id;
   return v_n;
 end $$;
 
--- ---------- Alumno ----------
 drop function if exists public.kh_juego_activo();
 create function public.kh_juego_activo() returns table (id bigint, nombre text) language plpgsql stable security definer set search_path = public as $$
 declare v_me uuid := public.mi_jugador_id();
@@ -253,7 +257,7 @@ begin
     v_yo := jsonb_build_object('pos', y.pos, 'total', y.pts, 'respondio', v_resp is not null, 'resp', v_resp,
       'ok', case when v_rev then v_ok end, 'pts', case when v_rev then coalesce(v_pts, 0) end, 'unido', y.jugador_id is not null);
   end if;
-  return jsonb_build_object('id', g.id, 'nombre', g.nombre, 'estado', g.estado, 'fase', v_fase, 'ronda', g.ronda, 'total', v_n, 'seg', g.seg, 'restante', v_rest,
+  return jsonb_build_object('id', g.id, 'nombre', g.nombre, 'semana', g.semana, 'guardado', g.guardado, 'estado', g.estado, 'fase', v_fase, 'ronda', g.ronda, 'total', v_n, 'seg', g.seg, 'restante', v_rest,
     'soy', case when v_doc then 'docente' else 'alumno' end, 'unidos', v_nun, 'respondieron', v_nre, 'alias_unidos', v_un,
     'pregunta', v_pre, 'correcta', v_cor, 'dist', v_dist, 'ranking', case when v_fase = 'terminado' then v_rank else v_top end, 'yo', v_yo);
 end $$;
