@@ -241,7 +241,7 @@ begin
     end if;
   end if;
   if g.ronda = 0 and g.estado = 'en_curso' then
-    select coalesce(jsonb_agg(a order by a), '[]'::jsonb) into v_un from (select j.alias::text as a from public.kh_jugadores kj join public.jugadores j on j.id = kj.jugador_id where kj.juego_id = p_id) z;
+    select coalesce(jsonb_agg(jsonb_build_object('alias', a, 'avatar', av) order by a), '[]'::jsonb) into v_un from (select j.alias::text as a, j.avatar_url::text as av from public.kh_jugadores kj join public.jugadores j on j.id = kj.jugador_id where kj.juego_id = p_id) z;
   end if;
   if v_rev then
     select coalesce(jsonb_agg(jsonb_build_object('pos', pos, 'alias', alias, 'avatar', avatar_url, 'pts', pts) order by pos), '[]'::jsonb) into v_rank from public.kh_ranking(p_id, v_hasta) where pos <= 10;

@@ -65,10 +65,12 @@ details.imp{border:2px dashed var(--line);border-radius:12px;padding:10px 14px;m
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/config.js?v=202612050801"></script>
 <script src="assets/comun.js?v=202612050801"></script>
+<script src="assets/sonidos.js?v=202612050801"></script>
 <script>
 const FORMA = ['▲', '◆', '●', '■'], LET = ['A', 'B', 'C', 'D'], fmt = n => Number(n || 0).toLocaleString('es-PE');
 const TIPOS = { unica: 'Una opción', vf: 'Verdadero / Falso', multi: 'Selección múltiple', orden: 'Ordenamiento' };
-let SETS = [], PREG = [], SET = null, EDIT = null, JUEGOS = [], ESC = null, ST = null, TP = null, CLAVE = '', FIN_AT = 0, RAF = null, BUSY = false;
+let TICK = -1, SETS = [], PREG = [], SET = null, EDIT = null, JUEGOS = [], ESC = null, ST = null, TP = null, CLAVE = '', FIN_AT = 0, RAF = null, BUSY = false;
+const kav = (a, u) => u ? `<img class="kav" src="${esc(avatarSrc(u))}" alt="">` : `<div class="kav">${esc(String(a || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase())}</div>`;
 function vistaOrden(n, seed) {
   const idx = [...Array(n).keys()]; let s = (Number(seed) * 9301 + 49297) % 233280;
   for (let i = n - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; const j = Math.floor(s / 233280 * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
@@ -190,7 +192,13 @@ function cerrarEscena() { clearInterval(TP); cancelAnimationFrame(RAF); ESC = nu
 async function consultar() {
   if (!ESC) return;
   const { data, error } = await sb.rpc('kh_estado', { p_id: ESC }); if (error) { toast(error.message, true); return; } if (!data) return;
-  ST = data; if (data.restante != null) FIN_AT = performance.now() + data.restante * 1000;
+  const ant = ST; ST = data; if (data.restante != null) FIN_AT = performance.now() + data.restante * 1000; TICK = -1;
+  if (ant && ant.id === data.id) {
+    if (data.estado === 'terminado' && ant.estado !== 'terminado') { SND.tambor(); setTimeout(() => SND.fanfarria(), 800); }
+    else if (data.fase === 'respondiendo' && (ant.fase !== 'respondiendo' || ant.ronda !== data.ronda)) { SND.pregunta(); }
+    else if (data.fase === 'revelada' && ant.fase === 'respondiendo') SND.revelar();
+    else if (data.fase === 'lobby' && data.unidos > ant.unidos) SND.pop();
+  }
   const clave = [data.estado, data.fase, data.ronda, data.pregunta?.id, data.unidos, data.respondieron, (data.ranking || []).map(r => r.pts).join(',')].join('|');
   if (clave !== CLAVE) { CLAVE = clave; pintarEscena(); }
 }
@@ -207,7 +215,7 @@ async function guardarPodio() {
   toast(`🏆 Podio guardado en la semana ${sem} (${data} alumno(s))`);
 }
 function pantallaCompleta() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
-function rankEsc(d) { return `<div class="khrank">${(d.ranking || []).slice(0, 5).map(r => `<div><b>${r.pos}</b><span>${esc(r.alias)}</span><i>${fmt(r.pts)}</i></div>`).join('') || '<div><span>Aún sin puntos</span></div>'}</div>`; }
+function rankEsc(d) { return `<div class="khrank">${(d.ranking || []).slice(0, 5).map(r => `<div><b>${r.pos}</b>${kav(r.alias, r.avatar)}<span>${esc(r.alias)}</span><i>${fmt(r.pts)}</i></div>`).join('') || '<div><span>Aún sin puntos</span></div>'}</div>`; }
 function opcionesEsc(d, rev) {
   const p = d.pregunta, o = p.opciones || [], dist = d.dist || [], tot = Math.max(1, d.respondieron);
   const cu = i => rev && dist[i] !== undefined ? `<span class="cuenta">${dist[i]}</span>` : '';
@@ -219,18 +227,18 @@ function opcionesEsc(d, rev) {
 }
 function pintarEscena() {
   const d = ST, el = $('#scene'); cancelAnimationFrame(RAF); if (!d) return;
-  const barra = '<div class="dctl"><button onclick="pantallaCompleta()">⛶ Pantalla completa</button>';
+  const barra = `<div class="dctl"><button onclick="pantallaCompleta()">⛶ Pantalla completa</button><button onclick="this.textContent=SND.alternar()?'🔊 Sonido':'🔇 Sin sonido'">${SND.activo ? '🔊 Sonido' : '🔇 Sin sonido'}</button>`;
   if (d.estado === 'cancelado') { el.innerHTML = `<div class="dq">🚫 Kahoot cancelado</div><div class="dctl"><button class="go" onclick="cerrarEscena()">Cerrar</button></div>`; return; }
   if (d.estado === 'terminado') {
-    const r = d.ranking || [], pod = i => r[i] ? `<div class="p${i + 1}"><span class="m">${['🥇', '🥈', '🥉'][i]}</span><span class="n">${esc(r[i].alias)}</span><span class="s">${fmt(r[i].pts)} pts</span></div>` : '';
+    const r = d.ranking || [], pod = i => r[i] ? `<div class="pc p${i + 1}"><span class="m">${['🥇', '🥈', '🥉'][i]}</span>${kav(r[i].alias, r[i].avatar)}<span class="n">${esc(r[i].alias)}</span><span class="s">${fmt(r[i].pts)} pts</span><div class="base">${i + 1}</div></div>` : '';
     el.innerHTML = `<div class="dq">🏁 ${esc(d.nombre)}</div><div class="khpod">${pod(1)}${pod(0)}${pod(2)}</div>
-      <div class="khrank" style="max-width:520px;margin:0 auto;width:100%">${r.slice(3, 10).map(x => `<div><b>${x.pos}</b><span>${esc(x.alias)}</span><i>${fmt(x.pts)}</i></div>`).join('')}</div>
+      <div class="khrank" style="max-width:520px;margin:0 auto;width:100%">${r.slice(3, 10).map(x => `<div><b>${x.pos}</b>${kav(x.alias, x.avatar)}<span>${esc(x.alias)}</span><i>${fmt(x.pts)}</i></div>`).join('')}</div>
       ${barra}<label style="color:#b8c2e6;font-weight:800">Guardar en la semana <select id="khSem" style="padding:8px;border-radius:8px;font-weight:800">${Array.from({ length: 16 }, (_, i) => `<option ${i + 1 === (SECC.semana_actual || 1) ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label><button class="go" onclick="guardarPodio()">🏆 Guardar podio (1.º, 2.º, 3.º y participaron)</button><button onclick="cerrarEscena()">Cerrar</button></div>`; return;
   }
   if (d.fase === 'lobby') {
     el.innerHTML = `<div class="dtop"><div class="pix" style="color:#ffd23f;font-size:14px">KAHOOT EN VIVO</div><div class="pix" style="font-size:12px">${d.total} preguntas · ${d.seg} s c/u</div></div>
       <div class="dq">🎮 ${esc(d.nombre)}<br><small style="font-size:.5em;color:#b8c2e6">Entra desde tu portal → <b>Kahoot en vivo</b> · ${d.unidos} conectado(s)</small></div>
-      <div class="khchips">${(d.alias_unidos || []).map(a => `<span>${esc(a)}</span>`).join('') || '<span>Esperando alumnos…</span>'}</div>
+      <div class="khchips">${(d.alias_unidos || []).map(a => `<span>${kav(a.alias, a.avatar)}${esc(a.alias)}</span>`).join('') || '<span>Esperando alumnos…</span>'}</div>
       ${barra}<button class="go" onclick="accion('siguiente')">▶ Empezar (${d.unidos})</button><button class="no" onclick="accion('cancelar')">✕ Cancelar</button><button onclick="cerrarEscena()">Ocultar</button></div>`; return;
   }
   const rev = d.fase === 'revelada', p = d.pregunta, extra = { multi: 'Selección múltiple: marca todas las correctas', orden: 'Ordenamiento: toca los pasos en el orden correcto' }[p.tipo] || '';
@@ -243,7 +251,7 @@ function pintarEscena() {
 }
 function animar() {
   const t = document.getElementById('dt'), n = document.getElementById('dn'); if (!t) return; const seg = (ST?.seg || 20) * 1000;
-  const paso = () => { const r = Math.max(0, FIN_AT - performance.now()); t.style.width = (100 * r / seg) + '%'; if (n) n.textContent = Math.ceil(r / 1000); if (document.getElementById('dt')) RAF = requestAnimationFrame(paso); };
+  const paso = () => { const r = Math.max(0, FIN_AT - performance.now()); t.style.width = (100 * r / seg) + '%'; if (n) n.textContent = Math.ceil(r / 1000); const sg = Math.ceil(r / 1000); if (sg !== TICK) { TICK = sg; if (sg > 0 && sg <= 5) SND.tic(sg <= 2); } if (document.getElementById('dt')) RAF = requestAnimationFrame(paso); };
   paso();
 }
 iniciar();

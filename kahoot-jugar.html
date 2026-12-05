@@ -31,13 +31,16 @@
   <div class="who"><a href="alumno.html" class="cambiar">← Volver a la arena</a></div>
 </header>
 <div class="ev"><section class="panel juego" id="v"><div class="gris">Buscando el Kahoot de tu aula…</div></section></div>
+<button class="snd" id="snd" onclick="this.textContent=SND.alternar()?'🔊':'🔇'" aria-label="Sonido">🔊</button>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/config.js?v=202612050801"></script>
 <script src="assets/comun.js?v=202612050801"></script>
+<script src="assets/sonidos.js?v=202612050801"></script>
 <script>
+const kav = (a, u) => u ? `<img class="kav" src="${esc(avatarSrc(u))}" alt="">` : `<div class="kav">${esc(String(a || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase())}</div>`;
 const FORMA = ['▲', '◆', '●', '■'], LET = ['A', 'B', 'C', 'D'], fmt = n => Number(n || 0).toLocaleString('es-PE');
-let JUEGO = null, ST = null, CLAVE = '', FUERA = 0, RONDA = -1, SEL = [], ENVIANDO = false, FIN_AT = 0, TP = null, RAF = null, BUSCA = null;
+let TICK = -1, JUEGO = null, ST = null, CLAVE = '', FUERA = 0, RONDA = -1, SEL = [], ENVIANDO = false, FIN_AT = 0, TP = null, RAF = null, BUSCA = null;
 // Orden de las tarjetas en "ordenamiento": mezcla fija por pregunta (igual en el proyector y en cada móvil)
 function vistaOrden(n, seed) {
   const idx = [...Array(n).keys()]; let s = (Number(seed) * 9301 + 49297) % 233280;
@@ -64,13 +67,18 @@ async function consultar() {
   if (error) { $('#v').innerHTML = `<p>${esc(error.message)}</p><button class="evbtn sec" onclick="reiniciar()">VOLVER A INTENTAR</button>`; clearInterval(TP); return; }
   if (!data) return;
   const rk = data.ronda + ':' + (data.pregunta?.id ?? ''); if (rk !== RONDA) { RONDA = rk; FUERA = 0; SEL = []; }
-  ST = data; if (data.restante != null) FIN_AT = performance.now() + data.restante * 1000;
+  const ant = ST; ST = data; if (data.restante != null) FIN_AT = performance.now() + data.restante * 1000; TICK = -1;
+  if (ant && ant.id === data.id) {
+    if (data.estado === 'terminado' && ant.estado !== 'terminado') { (data.yo?.pos && data.yo.pos <= 3) ? SND.fanfarria() : SND.inicio(); }
+    else if (data.fase === 'respondiendo' && (ant.fase !== 'respondiendo' || ant.ronda !== data.ronda)) SND.pregunta();
+    else if (data.fase === 'revelada' && ant.fase === 'respondiendo') (data.yo?.ok ? SND.correcto() : data.yo?.respondio ? SND.incorrecto() : SND.revelar());
+  } else if (!ant) SND.inicio();
   const clave = [data.estado, data.fase, data.ronda, data.pregunta?.id, data.yo?.respondio, data.unidos, data.yo?.pos, data.yo?.total].join('|');
   if (clave !== CLAVE) { CLAVE = clave; pintar(); }
 }
 function reiniciar() { JUEGO = null; clearInterval(TP); buscar(); }
 const cab = d => `<div class="khmini"><span>${esc(d.nombre)}</span><span>${d.yo?.pos ? `Vas ${d.yo.pos}.º · ${fmt(d.yo.total)} pts` : ''}</span></div>`;
-function rankHTML(d) { return `<div class="khrank">${(d.ranking || []).map(r => `<div class="${r.pos === d.yo?.pos ? 'yo' : ''}"><b>${r.pos}</b><span>${esc(r.alias)}</span><i>${fmt(r.pts)}</i></div>`).join('')}</div>`; }
+function rankHTML(d) { return `<div class="khrank">${(d.ranking || []).map(r => `<div class="${r.pos === d.yo?.pos ? 'yo' : ''}"><b>${r.pos}</b>${kav(r.alias, r.avatar)}<span>${esc(r.alias)}</span><i>${fmt(r.pts)}</i></div>`).join('')}</div>`; }
 function textoCorrecta(p, cor) {
   const o = p.opciones || [];
   if (p.tipo === 'unica') return `${LET[cor]}. ${o[cor]}`; if (p.tipo === 'vf') return o[cor];
@@ -110,19 +118,20 @@ function pintar() {
 }
 function animar() {
   const t = document.getElementById('dt'); if (!t) return; const seg = (ST?.seg || 20) * 1000;
-  const paso = () => { const r = Math.max(0, FIN_AT - performance.now()); t.style.width = (100 * r / seg) + '%'; if (r > 0 && document.getElementById('dt')) RAF = requestAnimationFrame(paso); };
+  const paso = () => { const r = Math.max(0, FIN_AT - performance.now()); t.style.width = (100 * r / seg) + '%'; const sg = Math.ceil(r / 1000); if (sg !== TICK) { TICK = sg; if (sg > 0 && sg <= 5 && !ST?.yo?.respondio) SND.tic(sg <= 2); } if (r > 0 && document.getElementById('dt')) RAF = requestAnimationFrame(paso); };
   paso();
 }
 function alternar(i) { if (ST.yo?.respondio) return; SEL = SEL.includes(i) ? SEL.filter(x => x !== i) : [...SEL, i]; pintar(); }
 function ordenar(i) { if (ST.yo?.respondio) return; if (SEL.includes(i)) { if (SEL[SEL.length - 1] === i) SEL.pop(); } else SEL.push(i); pintar(); }
 async function enviar(resp) {
   if (ENVIANDO || !ST || ST.fase !== 'respondiendo' || ST.yo?.respondio) return;
-  ENVIANDO = true; ST.yo.respondio = true; ST.yo.resp = resp; pintar();
+  SND.pop(); ENVIANDO = true; ST.yo.respondio = true; ST.yo.resp = resp; pintar();
   const { error } = await sb.rpc('kh_responder', { p_id: JUEGO, p_resp: resp, p_f: FUERA });
   ENVIANDO = false; if (error) toast(error.message, true);
   consultar();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && ST?.fase === 'respondiendo') FUERA++; });
+$('#snd').textContent = SND.activo ? '🔊' : '🔇';
 iniciar();
 </script>
 </body>
