@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SISOPE Arena · Kahoot en vivo</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=202612050801">
+<style>
+.kl{display:flex;flex-direction:column;gap:16px;max-width:1040px;margin:0 auto}
+.kl .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:10px 0}
+.kl .row:last-child{border-bottom:0}.kl small{color:var(--mute);font-weight:700}
+.kl .acc{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.kl .big{padding:12px 18px;font-size:14px}
+.tg{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;background:#e9edf8;color:var(--navy)}
+.tg.g{background:#dff3d6;color:#2f7d16}.tg.y{background:#fff0c2;color:#8a6200}.tg.r{background:#fbdcdc;color:#a42525}
+.sets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.sets button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-weight:800;cursor:pointer;font-family:inherit;color:var(--ink)}
+.sets button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.qrow{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.qrow .qt{font-weight:800}.qrow ol{margin:4px 0 0;padding-left:22px;font-size:13px;color:var(--mute);font-weight:700}.qrow li.ok{color:var(--green);font-weight:800}
+.qf{display:grid;gap:10px}.qf label{font-weight:800;font-size:13px;color:var(--mute);display:grid;gap:4px}
+.qf input[type=text],.qf textarea,.qf select{width:100%;border:2px solid var(--line);border-radius:10px;padding:9px 11px;font-family:inherit;font-size:14px;font-weight:700;box-sizing:border-box}
+.qf .opc{display:flex;gap:8px;align-items:center}.qf .opc b{width:22px}
+.imp textarea{width:100%;min-height:120px;border:2px solid var(--line);border-radius:10px;padding:10px;font-family:monospace;font-size:12px;box-sizing:border-box}
+details.imp{border:2px dashed var(--line);border-radius:12px;padding:10px 14px;margin-top:12px}details.imp summary{cursor:pointer;font-weight:800;color:var(--navy)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="pix">SISOPE ARENA · DOCENTE</div>
+  <div class="pills"><span>Kahoot en vivo · solo alumnos con cuenta</span></div>
+  <div class="who"><span id="quien"></span><button class="btn ghost" onclick="salir()">Salir</button></div>
+</header>
+<nav class="tabs" id="nav"></nav>
+<main>
+  <div class="kl">
+    <section class="card">
+      <h2 class="pix">🎮 JUGAR EN VIVO</h2>
+      <p class="help" style="margin-top:0">Elige un set y pulsa <b>Iniciar</b>: tus alumnos ven el aviso en su portal, entran con su cuenta y responden desde el celular. Tú proyectas la pantalla. <b>Solo juegan alumnos de esta aula</b>, así que no hay bots. Acertar da de 500 a 1000 puntos según la rapidez.</p>
+      <div class="acc" style="margin-bottom:10px"><select id="selSet" style="min-width:260px"></select>
+        <label style="font-weight:800;font-size:13px;color:var(--mute)">Segundos por pregunta <select id="selSeg"><option>15</option><option selected>20</option><option>25</option><option>30</option><option>45</option></select></label>
+        <button class="btn green big" onclick="iniciarJuego()">▶ Iniciar en esta aula</button></div>
+      <div id="hist"></div>
+    </section>
+    <section class="card">
+      <h2 class="pix">📚 BANCO DE PREGUNTAS</h2>
+      <div class="sets" id="setBar"></div>
+      <div id="setInfo"></div>
+      <div id="qList"></div>
+      <details class="imp" id="dForm"><summary id="fTit">➕ Nueva pregunta</summary><div class="qf" id="qForm"></div></details>
+      <details class="imp"><summary>📋 Cargar varias a la vez (pegar desde Excel)</summary>
+        <p class="help">Una por línea, columnas separadas por tabulación o <b>|</b>. Formatos:<br>
+          <code>U | Pregunta | A | B | C | D | B</code> (una opción, la última es la letra correcta)<br>
+          <code>VF | Pregunta | V</code> (verdadero/falso: V o F)<br>
+          <code>M | Pregunta | A | B | C | D | A,C</code> (selección múltiple: letras correctas)<br>
+          <code>O | Pregunta | paso 1 | paso 2 | paso 3 | paso 4</code> (ordenamiento: escribe los pasos <b>en el orden correcto</b>, el sistema los mezcla)</p>
+        <textarea id="bulk" placeholder="VF | Un hipervisor tipo 1 se instala sobre un sistema operativo anfitrión | F"></textarea>
+        <div class="acc" style="margin-top:8px"><button class="btn green" onclick="importar()">Importar al set elegido</button><span class="help" id="bulkMsg" style="margin:0"></span></div></details>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<div class="dscene hide" id="scene"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js?v=202612050801"></script>
+<script src="assets/comun.js?v=202612050801"></script>
+<script>
+const FORMA = ['▲', '◆', '●', '■'], LET = ['A', 'B', 'C', 'D'], fmt = n => Number(n || 0).toLocaleString('es-PE');
+const TIPOS = { unica: 'Una opción', vf: 'Verdadero / Falso', multi: 'Selección múltiple', orden: 'Ordenamiento' };
+let SETS = [], PREG = [], SET = null, EDIT = null, JUEGOS = [], ESC = null, ST = null, TP = null, CLAVE = '', FIN_AT = 0, RAF = null, BUSY = false;
+function vistaOrden(n, seed) {
+  const idx = [...Array(n).keys()]; let s = (Number(seed) * 9301 + 49297) % 233280;
+  for (let i = n - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; const j = Math.floor(s / 233280 * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  if (idx.every((v, i) => v === i)) idx.push(idx.shift());
+  return idx;
+}
+const errTxt = e => /schema cache|could not find|does not exist/i.test(e?.message || '') ? 'Falta ejecutar el script 42 (Kahoot interno) en Supabase.' : (e?.message || 'Error');
+
+async function iniciar() {
+  const ses = await sesionORedirigir(); if (!ses) return;
+  if (!(await esDocente())) { location.replace('alumno.html'); return; }
+  $('#quien').textContent = ses.user.email;
+  await cargarSeccion(); if (!SECC) { toast('Crea una sección en Ajustes', true); return; }
+  await cargarTodo();
+  const vivo = JUEGOS.find(x => x.estado === 'en_curso'); if (vivo) abrirEscena(vivo.id);
+}
+async function cargarTodo() {
+  const [a, b, c] = await Promise.all([sb.from('kh_sets').select('*').order('id'), sb.from('kh_preguntas').select('*').order('orden').order('id'),
+    sb.from('kh_juegos').select('id, nombre, estado, creado, preguntas').eq('seccion_id', SECC.id).order('id', { ascending: false }).limit(8)]);
+  if (a.error) { $('#setInfo').innerHTML = `<div class="help" style="color:var(--red)">${esc(errTxt(a.error))}</div>`; return; }
+  SETS = a.data || []; PREG = b.data || []; JUEGOS = c.data || [];
+  if (!SET || !SETS.some(s => s.id === SET)) SET = SETS[0]?.id ?? null;
+  pintarSets(); pintarHist(); pintarLista(); pintarForm();
+}
+const delSet = id => PREG.filter(q => q.set_id === id);
+function pintarSets() {
+  $('#selSet').innerHTML = SETS.length ? SETS.map(s => `<option value="${s.id}" ${s.id === SET ? 'selected' : ''}>${esc(s.nombre)} (${delSet(s.id).filter(q => q.activa).length} preguntas)</option>`).join('') : '<option value="">Aún no hay sets: crea uno abajo</option>';
+  $('#setBar').innerHTML = SETS.map(s => `<button class="${s.id === SET ? 'on' : ''}" onclick="verSet(${s.id})">${esc(s.nombre)}</button>`).join('') + `<button onclick="nuevoSet()">➕ Nuevo set</button>`;
+  const s = SETS.find(x => x.id === SET);
+  $('#setInfo').innerHTML = s ? `<div class="acc" style="margin-bottom:10px"><b>${esc(s.nombre)}</b><small>${delSet(s.id).length} pregunta(s)</small><button class="btn ghost" style="color:var(--navy);border-color:var(--line)" onclick="renombrar()">✏️ Renombrar</button><button class="btn ghost" style="color:var(--red);border-color:var(--red)" onclick="borrarSet()">🗑 Borrar set</button></div>` : '<div class="help">Crea tu primer set con <b>➕ Nuevo set</b>.</div>';
+}
+function verSet(id) { SET = id; EDIT = null; pintarSets(); pintarLista(); pintarForm(); }
+async function nuevoSet() {
+  const n = prompt('Nombre del set (por ejemplo: Repaso Semana 5 · Virtualización)'); if (!n || !n.trim()) return;
+  const { data, error } = await sb.from('kh_sets').insert({ nombre: n.trim() }).select().single(); if (error) { toast(errTxt(error), true); return; }
+  SET = data.id; await cargarTodo(); toast('Set creado: ahora agrega preguntas');
+}
+async function renombrar() {
+  const s = SETS.find(x => x.id === SET), n = prompt('Nuevo nombre', s.nombre); if (!n || !n.trim()) return;
+  const { error } = await sb.from('kh_sets').update({ nombre: n.trim() }).eq('id', SET); if (error) { toast(error.message, true); return; } cargarTodo();
+}
+async function borrarSet() {
+  const s = SETS.find(x => x.id === SET); if (!confirm(`¿Borrar el set "${s.nombre}" y sus ${delSet(SET).length} preguntas?`)) return;
+  const { error } = await sb.from('kh_sets').delete().eq('id', SET); if (error) { toast(error.message, true); return; } SET = null; cargarTodo();
+}
+function resumen(q) {
+  const o = q.opciones || [];
+  if (q.tipo === 'orden') return `<ol>${o.map(t => `<li class="ok">${esc(t)}</li>`).join('')}</ol>`;
+  const cor = q.tipo === 'multi' ? q.correcta : [q.correcta];
+  return `<ol type="A">${o.map((t, i) => `<li class="${cor.includes(i) ? 'ok' : ''}">${esc(t)}${cor.includes(i) ? ' ✓' : ''}</li>`).join('')}</ol>`;
+}
+function pintarLista() {
+  const L = delSet(SET); if (!SET) { $('#qList').innerHTML = ''; return; }
+  $('#qList').innerHTML = L.length ? L.map((q, i) => `<div class="qrow"><div><div class="qt">${i + 1}. ${esc(q.texto)} <span class="tg">${TIPOS[q.tipo]}</span>${q.activa ? '' : ' <span class="tg r">Oculta</span>'}</div>${resumen(q)}</div>
+    <div class="acc"><button class="btn ghost" style="color:var(--navy);border-color:var(--line)" onclick="editar(${q.id})">✏️</button><button class="btn ghost" style="color:var(--red);border-color:var(--red)" onclick="borrarQ(${q.id})">✕</button></div></div>`).join('') : '<div class="help">Este set aún no tiene preguntas.</div>';
+}
+// ---------- Formulario de pregunta ----------
+function pintarForm(q) {
+  const t = q?.tipo || $('#fTipo')?.value || 'unica', o = q?.opciones || [], c = q?.correcta;
+  const n = t === 'vf' ? 2 : t === 'orden' ? 6 : 4;
+  $('#fTit').textContent = EDIT ? '✏️ Editando pregunta' : '➕ Nueva pregunta';
+  $('#qForm').innerHTML = `<label>Tipo<select id="fTipo" onchange="pintarForm({tipo:this.value,texto:$('#fTxt').value})">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label>Pregunta<textarea id="fTxt" rows="2" style="resize:vertical">${esc(q?.texto || '')}</textarea></label>
+    ${t === 'vf' ? `<label>Respuesta correcta<select id="fVf"><option value="0" ${c === 0 ? 'selected' : ''}>Verdadero</option><option value="1" ${c === 1 ? 'selected' : ''}>Falso</option></select></label>`
+      : `<div class="help" style="margin:0">${t === 'orden' ? 'Escribe los pasos <b>en el orden correcto</b> (mínimo 2). Al alumno se los mostramos mezclados.' : t === 'multi' ? 'Marca todas las opciones correctas.' : 'Marca la opción correcta.'}</div>`
+      + Array.from({ length: n }, (_, i) => `<div class="opc"><b>${t === 'orden' ? i + 1 + '.' : LET[i]}</b><input type="text" class="fOp" value="${esc(o[i] || '')}" placeholder="${t === 'orden' ? 'Paso ' + (i + 1) : 'Opción ' + LET[i]}">${t === 'unica' ? `<input type="radio" name="fCor" value="${i}" ${c === i ? 'checked' : ''} title="Correcta">` : t === 'multi' ? `<input type="checkbox" class="fCor" value="${i}" ${Array.isArray(c) && c.includes(i) ? 'checked' : ''} title="Correcta">` : ''}</div>`).join('')}
+    <div class="acc"><button class="btn green" onclick="guardarQ()">${EDIT ? 'Guardar cambios' : 'Agregar pregunta'}</button>${EDIT ? '<button class="btn ghost" style="color:var(--navy);border-color:var(--line)" onclick="EDIT=null;pintarForm()">Cancelar edición</button>' : ''}</div>`;
+}
+function editar(id) { const q = PREG.find(x => x.id === id); EDIT = id; pintarForm(q); $('#dForm').open = true; $('#dForm').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+async function guardarQ() {
+  const t = $('#fTipo').value, texto = $('#fTxt').value.trim(), ops = [...document.querySelectorAll('.fOp')].map(x => x.value.trim());
+  if (!SET) { toast('Primero crea o elige un set', true); return; } if (!texto) { toast('Escribe la pregunta', true); return; }
+  let opciones, correcta;
+  if (t === 'vf') { opciones = ['Verdadero', 'Falso']; correcta = Number($('#fVf').value); }
+  else if (t === 'orden') { opciones = ops.filter(Boolean); if (opciones.length < 2) { toast('Escribe al menos 2 pasos', true); return; } correcta = opciones.map((_, i) => i); }
+  else { if (ops.some(x => !x)) { toast('Completa las 4 opciones', true); return; } opciones = ops;
+    if (t === 'unica') { const r = document.querySelector('input[name=fCor]:checked'); if (!r) { toast('Marca la opción correcta', true); return; } correcta = Number(r.value); }
+    else { correcta = [...document.querySelectorAll('.fCor:checked')].map(x => Number(x.value)); if (!correcta.length) { toast('Marca al menos una correcta', true); return; } } }
+  const fila = { set_id: SET, tipo: t, texto, opciones, correcta };
+  const { error } = EDIT ? await sb.from('kh_preguntas').update(fila).eq('id', EDIT) : await sb.from('kh_preguntas').insert({ ...fila, orden: delSet(SET).length + 1 });
+  if (error) { toast(error.message, true); return; }
+  toast(EDIT ? 'Pregunta actualizada' : 'Pregunta agregada'); EDIT = null; await cargarTodo();
+}
+async function borrarQ(id) { if (!confirm('¿Borrar esta pregunta?')) return; const { error } = await sb.from('kh_preguntas').delete().eq('id', id); if (error) { toast(error.message, true); return; } cargarTodo(); }
+async function importar() {
+  if (!SET) { toast('Primero crea o elige un set', true); return; }
+  const lineas = $('#bulk').value.split('\n').map(l => l.trim()).filter(Boolean), filas = [], err = []; let orden = delSet(SET).length;
+  lineas.forEach((l, k) => {
+    const c = l.split(/\t|\|/).map(x => x.trim()), T = (c[0] || '').toUpperCase(), L = x => 'ABCD'.indexOf(String(x || '').trim().toUpperCase().charAt(0));
+    try {
+      if (['U', 'UNICA'].includes(T)) { if (c.length < 7) throw 'faltan columnas'; const i = L(c[6]); if (i < 0 || c.slice(2, 6).some(x => !x)) throw 'opciones o letra inválida'; filas.push({ tipo: 'unica', texto: c[1], opciones: c.slice(2, 6), correcta: i }); }
+      else if (T === 'VF') { const v = String(c[2] || '').toUpperCase().charAt(0); if (!['V', 'F'].includes(v)) throw 'usa V o F'; filas.push({ tipo: 'vf', texto: c[1], opciones: ['Verdadero', 'Falso'], correcta: v === 'V' ? 0 : 1 }); }
+      else if (['M', 'MULTI'].includes(T)) { if (c.length < 7) throw 'faltan columnas'; const cor = [...new Set(String(c[6]).toUpperCase().replace(/[^A-D]/g, '').split('').map(x => 'ABCD'.indexOf(x)))]; if (!cor.length || c.slice(2, 6).some(x => !x)) throw 'opciones o letras inválidas'; filas.push({ tipo: 'multi', texto: c[1], opciones: c.slice(2, 6), correcta: cor.sort() }); }
+      else if (['O', 'ORDEN'].includes(T)) { const p = c.slice(2).filter(Boolean).slice(0, 6); if (p.length < 2) throw 'mínimo 2 pasos'; filas.push({ tipo: 'orden', texto: c[1], opciones: p, correcta: p.map((_, i) => i) }); }
+      else throw 'empieza con U, VF, M u O';
+      if (!c[1]) throw 'falta la pregunta';
+    } catch (e) { err.push(`Línea ${k + 1}: ${e}`); filas.pop && 0; }
+  });
+  const buenas = filas.filter(f => f.texto);
+  if (buenas.length) { const { error } = await sb.from('kh_preguntas').insert(buenas.map(f => ({ ...f, set_id: SET, orden: ++orden }))); if (error) { toast(error.message, true); return; } }
+  $('#bulkMsg').innerHTML = `✅ ${buenas.length} importada(s)${err.length ? ` · <span style="color:var(--red)">${esc(err.join(' · '))}</span>` : ''}`;
+  if (buenas.length) { $('#bulk').value = ''; cargarTodo(); }
+}
+// ---------- Jugar ----------
+function pintarHist() {
+  $('#hist').innerHTML = JUEGOS.length ? '<small>Últimos Kahoot de esta aula</small>' + JUEGOS.map(g => `<div class="row"><div><b>${esc(g.nombre)}</b> <small>${new Date(g.creado).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })} · ${(g.preguntas || []).length} preguntas</small></div>
+    <div class="acc">${g.estado === 'en_curso' ? '<span class="tg y">EN CURSO</span>' : g.estado === 'cancelado' ? '<span class="tg">Cancelado</span>' : '<span class="tg g">Terminado</span>'}${g.estado === 'cancelado' ? '' : `<button class="btn ghost" style="color:var(--navy);border-color:var(--line)" onclick="abrirEscena(${g.id})">${g.estado === 'en_curso' ? '📺 Volver a la pantalla' : '🏆 Ver podio / guardar'}</button>`}</div></div>`).join('') : '';
+}
+async function iniciarJuego() {
+  const set = Number($('#selSet').value); if (!set) { toast('Elige o crea un set', true); return; }
+  const { data, error } = await sb.rpc('kh_crear', { p_set: set, p_seccion: SECC.id, p_seg: Number($('#selSeg').value) }); if (error) { toast(error.message, true); return; }
+  await cargarTodo(); abrirEscena(data);
+}
+function abrirEscena(id) {
+  ESC = id; ST = null; CLAVE = ''; $('#scene').classList.remove('hide'); $('#scene').innerHTML = '<div class="dq">Conectando…</div>';
+  clearInterval(TP); consultar(); TP = setInterval(consultar, 1500);
+}
+function cerrarEscena() { clearInterval(TP); cancelAnimationFrame(RAF); ESC = null; ST = null; $('#scene').classList.add('hide'); if (document.fullscreenElement) document.exitFullscreen?.(); cargarTodo(); }
+async function consultar() {
+  if (!ESC) return;
+  const { data, error } = await sb.rpc('kh_estado', { p_id: ESC }); if (error) { toast(error.message, true); return; } if (!data) return;
+  ST = data; if (data.restante != null) FIN_AT = performance.now() + data.restante * 1000;
+  const clave = [data.estado, data.fase, data.ronda, data.pregunta?.id, data.unidos, data.respondieron, (data.ranking || []).map(r => r.pts).join(',')].join('|');
+  if (clave !== CLAVE) { CLAVE = clave; pintarEscena(); }
+}
+async function accion(a) {
+  if (BUSY) return; BUSY = true;
+  try {
+    if (a === 'cancelar') { if (!confirm('¿Cancelar este Kahoot?')) return; const { error } = await sb.rpc('kh_cancelar', { p_id: ESC }); if (error) throw error; cerrarEscena(); return; }
+    const { error } = await sb.rpc(a === 'revelar' ? 'kh_revelar' : 'kh_siguiente', { p_id: ESC }); if (error) throw error;
+  } catch (e) { toast(e.message || 'Error', true); } finally { BUSY = false; }
+  consultar();
+}
+async function guardarPodio() {
+  const sem = Number($('#khSem').value), { data, error } = await sb.rpc('kh_guardar', { p_id: ESC, p_semana: sem }); if (error) { toast(error.message, true); return; }
+  toast(`🏆 Podio guardado en la semana ${sem} (${data} alumno(s))`);
+}
+function pantallaCompleta() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
+function rankEsc(d) { return `<div class="khrank">${(d.ranking || []).slice(0, 5).map(r => `<div><b>${r.pos}</b><span>${esc(r.alias)}</span><i>${fmt(r.pts)}</i></div>`).join('') || '<div><span>Aún sin puntos</span></div>'}</div>`; }
+function opcionesEsc(d, rev) {
+  const p = d.pregunta, o = p.opciones || [], dist = d.dist || [], tot = Math.max(1, d.respondieron);
+  const cu = i => rev && dist[i] !== undefined ? `<span class="cuenta">${dist[i]}</span>` : '';
+  if (p.tipo === 'unica') return o.map((t, i) => `<div class="dop c${i}${rev ? (i === d.correcta ? ' ok' : ' dim') : ''}"><span class="fg">${FORMA[i]}</span><span><b>${LET[i]}.</b> ${esc(t)}</span>${cu(i)}</div>`).join('');
+  if (p.tipo === 'vf') return o.map((t, i) => `<div class="dop vf${i}${rev ? (i === d.correcta ? ' ok' : ' dim') : ''}"><span class="fg">${i === 0 ? '✔' : '✘'}</span><span>${esc(t)}</span>${cu(i)}</div>`).join('');
+  if (p.tipo === 'multi') return o.map((t, i) => `<div class="dop c${i}${rev ? ((d.correcta || []).includes(i) ? ' ok' : ' dim') : ''}"><span class="fg">${rev && (d.correcta || []).includes(i) ? '☑' : '☐'}</span><span><b>${LET[i]}.</b> ${esc(t)}</span>${cu(i)}</div>`).join('');
+  if (rev) return (d.correcta || []).map((i, k) => `<div class="dop c${k % 4} ok"><span class="ordn">${k + 1}</span><span>${esc(o[i])}</span></div>`).join('');
+  return vistaOrden(o.length, p.id).map((i, k) => `<div class="dop c${k % 4}"><span class="fg">•</span><span>${esc(o[i])}</span></div>`).join('');
+}
+function pintarEscena() {
+  const d = ST, el = $('#scene'); cancelAnimationFrame(RAF); if (!d) return;
+  const barra = '<div class="dctl"><button onclick="pantallaCompleta()">⛶ Pantalla completa</button>';
+  if (d.estado === 'cancelado') { el.innerHTML = `<div class="dq">🚫 Kahoot cancelado</div><div class="dctl"><button class="go" onclick="cerrarEscena()">Cerrar</button></div>`; return; }
+  if (d.estado === 'terminado') {
+    const r = d.ranking || [], pod = i => r[i] ? `<div class="p${i + 1}"><span class="m">${['🥇', '🥈', '🥉'][i]}</span><span class="n">${esc(r[i].alias)}</span><span class="s">${fmt(r[i].pts)} pts</span></div>` : '';
+    el.innerHTML = `<div class="dq">🏁 ${esc(d.nombre)}</div><div class="khpod">${pod(1)}${pod(0)}${pod(2)}</div>
+      <div class="khrank" style="max-width:520px;margin:0 auto;width:100%">${r.slice(3, 10).map(x => `<div><b>${x.pos}</b><span>${esc(x.alias)}</span><i>${fmt(x.pts)}</i></div>`).join('')}</div>
+      ${barra}<label style="color:#b8c2e6;font-weight:800">Guardar en la semana <select id="khSem" style="padding:8px;border-radius:8px;font-weight:800">${Array.from({ length: 16 }, (_, i) => `<option ${i + 1 === (SECC.semana_actual || 1) ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label><button class="go" onclick="guardarPodio()">🏆 Guardar podio (1.º, 2.º, 3.º y participaron)</button><button onclick="cerrarEscena()">Cerrar</button></div>`; return;
+  }
+  if (d.fase === 'lobby') {
+    el.innerHTML = `<div class="dtop"><div class="pix" style="color:#ffd23f;font-size:14px">KAHOOT EN VIVO</div><div class="pix" style="font-size:12px">${d.total} preguntas · ${d.seg} s c/u</div></div>
+      <div class="dq">🎮 ${esc(d.nombre)}<br><small style="font-size:.5em;color:#b8c2e6">Entra desde tu portal → <b>Kahoot en vivo</b> · ${d.unidos} conectado(s)</small></div>
+      <div class="khchips">${(d.alias_unidos || []).map(a => `<span>${esc(a)}</span>`).join('') || '<span>Esperando alumnos…</span>'}</div>
+      ${barra}<button class="go" onclick="accion('siguiente')">▶ Empezar (${d.unidos})</button><button class="no" onclick="accion('cancelar')">✕ Cancelar</button><button onclick="cerrarEscena()">Ocultar</button></div>`; return;
+  }
+  const rev = d.fase === 'revelada', p = d.pregunta, extra = { multi: 'Selección múltiple: marca todas las correctas', orden: 'Ordenamiento: toca los pasos en el orden correcto' }[p.tipo] || '';
+  el.innerHTML = `<div class="dtop"><div class="pix" style="color:#ffd23f;font-size:14px">PREGUNTA ${d.ronda} / ${d.total}</div><div class="dlisto" style="font-size:18px">${d.respondieron} / ${d.unidos} respondieron</div>${rev ? '' : '<div class="dnum" id="dn"></div>'}</div>
+    ${rev ? '' : '<div class="dtime"><i id="dt"></i></div>'}
+    <div class="dq">${esc(p.texto)}${extra ? `<br><small style="font-size:.45em;color:#b8c2e6">${extra}</small>` : ''}</div>
+    <div class="khcols"><div class="dops" style="grid-template-columns:${p.tipo === 'orden' ? '1fr' : '1fr 1fr'};max-width:none">${opcionesEsc(d, rev)}</div>${rev ? `<div><div class="pix" style="font-size:11px;color:#ffd23f;margin-bottom:8px">RANKING</div>${rankEsc(d)}</div>` : ''}</div>
+    ${barra}${rev ? `<button class="go" onclick="accion('siguiente')">${d.ronda < d.total ? `▶ Siguiente (${d.ronda + 1})` : '🏁 Ver podio'}</button>` : `<button class="go" onclick="accion('revelar')">⏩ Revelar ya</button>`}<button class="no" onclick="accion('cancelar')">✕ Cancelar</button></div>`;
+  if (!rev) animar();
+}
+function animar() {
+  const t = document.getElementById('dt'), n = document.getElementById('dn'); if (!t) return; const seg = (ST?.seg || 20) * 1000;
+  const paso = () => { const r = Math.max(0, FIN_AT - performance.now()); t.style.width = (100 * r / seg) + '%'; if (n) n.textContent = Math.ceil(r / 1000); if (document.getElementById('dt')) RAF = requestAnimationFrame(paso); };
+  paso();
+}
+iniciar();
+</script>
+</body>
+</html>

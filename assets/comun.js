@@ -3,7 +3,7 @@ const sb = window.supabase.createClient(window.SISOPE_CONFIG.SUPABASE_URL, windo
 // ---------- Guardia de páginas docentes ----------
 // La seguridad real está en la base de datos (RLS): un alumno no puede leer ni modificar datos ajenos aunque abra estas páginas.
 // Esta guardia además oculta la página hasta confirmar el rol y registra el intento si un alumno entra cambiando la dirección.
-const PAGINAS_DOCENTE = ['docente.html', 'juego.html', 'grupal.html', 'lab.html', 'foro.html', 'quiz.html', 'kahoot.html', 'examenes.html', 'progreso.html', 'actividad.html', 'ajustes.html', 'equipo.html', 'duelo-docente.html'];
+const PAGINAS_DOCENTE = ['docente.html', 'juego.html', 'grupal.html', 'lab.html', 'foro.html', 'quiz.html', 'kahoot.html', 'examenes.html', 'progreso.html', 'actividad.html', 'ajustes.html', 'equipo.html', 'duelo-docente.html', 'kahoot-live.html'];
 (function guardia() {
   const pag = location.pathname.split('/').pop() || 'index.html';
   if (!PAGINAS_DOCENTE.includes(pag)) return;
@@ -77,7 +77,7 @@ async function salir() { await sb.auth.signOut(); location.replace('index.html')
 
 // Menú docente agrupado (se pinta en <nav id="nav">)
 const MENU = [
-  ['EN CLASE', [['docente.html', 'Inicio', 'navy'], ['juego.html', 'Juego del Miedo', 'red'], ['grupal.html', 'Trabajo grupal', 'purple'], ['kahoot.html', 'Kahoot', 'pink'], ['duelo-docente.html', 'Duelos', 'gold']]],
+  ['EN CLASE', [['docente.html', 'Inicio', 'navy'], ['juego.html', 'Juego del Miedo', 'red'], ['grupal.html', 'Trabajo grupal', 'purple'], ['kahoot.html', 'Kahoot', 'pink'], ['kahoot-live.html', 'Kahoot en vivo', 'pink'], ['duelo-docente.html', 'Duelos', 'gold']]],
   ['EN CASA', [['lab.html', 'Laboratorio', 'teal'], ['foro.html', 'Foro', 'blue'], ['quiz.html', 'Quiz', 'gold']]],
   ['NOTAS', [['examenes.html', 'Exámenes y bonus', 'orange'], ['progreso.html', 'Progreso', 'teal'], ['actividad.html', 'Actividad', 'blue'], ['ajustes.html', 'Ajustes', 'navy']]]
 ];

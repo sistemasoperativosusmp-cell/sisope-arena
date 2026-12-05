@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612050755">
+<link rel="stylesheet" href="assets/app.css?v=202612050801">
 <style>
 .entr{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;background:#0f1733;border:2px solid #2a3766;border-radius:14px;padding:14px;transition:border-color .15s,transform .15s}
 .entr:hover{border-color:var(--gold);transform:translateY(-2px)}
@@ -34,6 +34,7 @@ body.observador .who .cambiar{display:none}
   <div id="recordatorios"></div>
   <div id="mision0"></div>
   <div id="quizmis"></div>
+  <div id="kahootlive"></div>
   <div id="duelos"></div>
   <!-- A1 · RANKING -->
   <section class="vista" id="v-ranking">
@@ -121,9 +122,9 @@ body.observador .who .cambiar{display:none}
 <div class="tip hide" id="tip"></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612050755"></script>
-<script src="assets/insignias.js?v=202612050755"></script>
-<script src="assets/comun.js?v=202612050755"></script>
+<script src="assets/config.js?v=202612050801"></script>
+<script src="assets/insignias.js?v=202612050801"></script>
+<script src="assets/comun.js?v=202612050801"></script>
 <script>
 let EQ = [], ENL = [], INSR = {}, EQST = null;
 // Insignias visibles en el ranking: solo las que NO dependen de notas (las de nota se ven únicamente en el perfil propio)
@@ -185,7 +186,7 @@ async function refrescar() {
     YO ? sb.rpc('insignias_ranking', { p_seccion: YO.seccion_id }) : { data: [] },
     YO ? (OBS ? sb.rpc('ver_eq_estado', { p_jugador: YO.id }) : sb.rpc('eq_mi_estado')) : { data: null }
   ]);
-  EQST = q[9].error ? null : q[9].data; pintarMision0(); pintarQuizMis(); pintarDuelos();
+  EQST = q[9].error ? null : q[9].data; pintarMision0(); pintarQuizMis(); pintarDuelos(); pintarKahoot();
   INSR = q[8].error ? {} : Object.fromEntries((q[8].data || []).map(x => [x.alias, x.insignias || []]));
   EQ = q[6].error ? [] : q[6].data || []; ENL = q[7].error ? [] : q[7].data || []; pintarEnlaces();
   const yoEq = EQ.find(x => x.es_yo); if (YO && yoEq) YO.rol_consultora = yoEq.rol_consultora;
@@ -399,6 +400,13 @@ function guardarEditor(caja, campo) {
 const ROLES = ['Sales Specialist', 'Preventa', 'Arquitecto', 'Implementador / Project Manager'];
 const titulo = t => String(t).toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()), nombreCorto = nm => { const [ap, no] = String(nm).split(','); return no ? `${titulo(no.trim())} ${titulo(ap.trim())}` : titulo(nm); };
 // ---------- Misión 0, reportes y strikes (los roles los asigna la docente) ----------
+async function pintarKahoot() {
+  const el = $('#kahootlive'); if (!el) return; if (!YO || OBS) { el.innerHTML = ''; return; }
+  const { data, error } = await sb.rpc('kh_juego_activo'); if (error) { el.innerHTML = ''; return; }
+  const g = (data || [])[0];
+  el.innerHTML = g ? `<a class="entr" href="kahoot-jugar.html" style="margin-bottom:16px;border-color:var(--red)"><span class="eico">🎮</span><span class="etx"><b>¡Kahoot en vivo!</b><span>${esc(g.nombre)}: tu docente ya lo abrió. Entra y responde desde tu celular.</span></span><span class="ego pix">ENTRAR ▶</span></a>` : '';
+}
+setInterval(() => { if (!document.hidden) pintarKahoot(); }, 10000);
 async function pintarDuelos() {
   const el = $('#duelos'); if (!el) return; if (!YO || OBS) { el.innerHTML = ''; return; }
   const { data, error } = await sb.rpc('mis_duelos'); if (error) { el.innerHTML = ''; return; }

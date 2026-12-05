@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SISOPE Arena · Kahoot en vivo</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=202612050801">
+<style>
+.ev{max-width:760px;margin:0 auto;padding:24px 16px 60px;display:flex;flex-direction:column;gap:18px}
+.ev .panel{padding:22px}
+.ev h1{font-size:15px;color:var(--gold);line-height:1.7;margin:0}
+.ev p{color:#d6dcf2;font-weight:700;line-height:1.5;margin:0 0 12px}
+.ev .gris{color:#b8c2e6;font-size:13px;font-weight:700}
+.evbtn{background:var(--gold);color:#0f1733;border:0;border-radius:12px;padding:14px 20px;font-family:'Press Start 2P',monospace;font-size:11px;cursor:pointer;box-shadow:0 5px 0 #a87d00;line-height:1.5}
+.evbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #a87d00}.evbtn.sec{background:#2a3766;color:#fff;box-shadow:0 5px 0 #141c3d}.evbtn:disabled{opacity:.45;cursor:not-allowed}
+.qt{font-size:19px;font-weight:800;line-height:1.35;margin:0 0 14px}
+.ops{display:flex;flex-direction:column;gap:10px}
+.dop .tx{flex:1;min-width:0;word-break:break-word}
+.msg{min-height:24px;text-align:center;font-weight:800;color:var(--gold);margin-top:12px}
+.juego{user-select:none;-webkit-user-select:none}
+.fin{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.fin .mt{font-size:13px;color:var(--gold);line-height:1.7}
+.khmini{display:flex;justify-content:space-between;gap:10px;font-weight:800;font-size:13px;color:#b8c2e6;margin-bottom:8px}
+.acts{display:flex;gap:10px;margin-top:12px}.acts .evbtn{flex:1}
+.corr{background:#143d12;border-radius:12px;padding:10px 14px;margin-top:10px;font-weight:800;color:#c8ffbd;font-size:14px}
+</style>
+</head>
+<body class="arena">
+<header class="top atop">
+  <div class="pix">SISOPE ARENA</div>
+  <div class="who"><a href="alumno.html" class="cambiar">← Volver a la arena</a></div>
+</header>
+<div class="ev"><section class="panel juego" id="v"><div class="gris">Buscando el Kahoot de tu aula…</div></section></div>
+<div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js?v=202612050801"></script>
+<script src="assets/comun.js?v=202612050801"></script>
+<script>
+const FORMA = ['▲', '◆', '●', '■'], LET = ['A', 'B', 'C', 'D'], fmt = n => Number(n || 0).toLocaleString('es-PE');
+let JUEGO = null, ST = null, CLAVE = '', FUERA = 0, RONDA = -1, SEL = [], ENVIANDO = false, FIN_AT = 0, TP = null, RAF = null, BUSCA = null;
+// Orden de las tarjetas en "ordenamiento": mezcla fija por pregunta (igual en el proyector y en cada móvil)
+function vistaOrden(n, seed) {
+  const idx = [...Array(n).keys()]; let s = (Number(seed) * 9301 + 49297) % 233280;
+  for (let i = n - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; const j = Math.floor(s / 233280 * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  if (idx.every((v, i) => v === i)) idx.push(idx.shift());
+  return idx;
+}
+const errTxt = e => /schema cache|could not find|does not exist/i.test(e?.message || '') ? 'El Kahoot interno aún no está activo (falta ejecutar el script 42 en Supabase).' : (e?.message || 'Error');
+
+async function iniciar() {
+  const ses = await sesionORedirigir(); if (!ses) return;
+  buscar(); BUSCA = setInterval(() => { if (!JUEGO) buscar(); }, 5000);
+}
+async function buscar() {
+  const { data, error } = await sb.rpc('kh_juego_activo');
+  if (error) { $('#v').innerHTML = /solo para alumnos/i.test(error.message) ? `<h1 class="pix">🎮 KAHOOT EN VIVO</h1><p style="margin-top:12px">Esta pantalla es para alumnos. Tú lo conduces desde <a href="kahoot-live.html" style="color:var(--gold)">Kahoot en vivo (docente)</a>.</p>` : `<p>${esc(errTxt(error))}</p>`; clearInterval(BUSCA); return; }
+  const g = (data || [])[0];
+  if (!g) { $('#v').innerHTML = `<div class="fin"><div class="dgran">🎮</div><div class="mt pix">NO HAY KAHOOT ABIERTO</div><p>Cuando tu docente inicie uno, esta pantalla entra sola. Puedes dejarla abierta.</p></div>`; return; }
+  const { error: e2 } = await sb.rpc('kh_unirse', { p_id: g.id }); if (e2) { $('#v').innerHTML = `<p>${esc(e2.message)}</p>`; return; }
+  JUEGO = g.id; ST = null; CLAVE = ''; RONDA = -1; clearInterval(TP); consultar(); TP = setInterval(consultar, 1500);
+}
+async function consultar() {
+  const { data, error } = await sb.rpc('kh_estado', { p_id: JUEGO });
+  if (error) { $('#v').innerHTML = `<p>${esc(error.message)}</p><button class="evbtn sec" onclick="reiniciar()">VOLVER A INTENTAR</button>`; clearInterval(TP); return; }
+  if (!data) return;
+  const rk = data.ronda + ':' + (data.pregunta?.id ?? ''); if (rk !== RONDA) { RONDA = rk; FUERA = 0; SEL = []; }
+  ST = data; if (data.restante != null) FIN_AT = performance.now() + data.restante * 1000;
+  const clave = [data.estado, data.fase, data.ronda, data.pregunta?.id, data.yo?.respondio, data.unidos, data.yo?.pos, data.yo?.total].join('|');
+  if (clave !== CLAVE) { CLAVE = clave; pintar(); }
+}
+function reiniciar() { JUEGO = null; clearInterval(TP); buscar(); }
+const cab = d => `<div class="khmini"><span>${esc(d.nombre)}</span><span>${d.yo?.pos ? `Vas ${d.yo.pos}.º · ${fmt(d.yo.total)} pts` : ''}</span></div>`;
+function rankHTML(d) { return `<div class="khrank">${(d.ranking || []).map(r => `<div class="${r.pos === d.yo?.pos ? 'yo' : ''}"><b>${r.pos}</b><span>${esc(r.alias)}</span><i>${fmt(r.pts)}</i></div>`).join('')}</div>`; }
+function textoCorrecta(p, cor) {
+  const o = p.opciones || [];
+  if (p.tipo === 'unica') return `${LET[cor]}. ${o[cor]}`; if (p.tipo === 'vf') return o[cor];
+  if (p.tipo === 'multi') return cor.map(i => `${LET[i]}. ${o[i]}`).join(' · ');
+  return cor.map((i, k) => `${k + 1}) ${o[i]}`).join('  ');
+}
+function pintar() {
+  const d = ST, el = $('#v'); cancelAnimationFrame(RAF);
+  if (d.estado === 'cancelado') { el.innerHTML = `<div class="fin"><div class="dgran">🚫</div><div class="mt pix">KAHOOT CANCELADO</div><button class="evbtn sec" onclick="reiniciar()">VOLVER</button></div>`; return; }
+  if (d.estado === 'terminado') {
+    const pos = d.yo?.pos, top = pos && pos <= 3;
+    el.innerHTML = `<div class="fin"><div class="dgran">${pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : '🎉'}</div><div class="mt pix">${top ? '¡ESTÁS EN EL PODIO!' : 'TERMINÓ EL KAHOOT'}</div>
+      <p>Quedaste en el puesto <b>${pos}.º</b> con <b>${fmt(d.yo?.total)} puntos</b>. Tu docente guardará el podio en tu registro.</p>${rankHTML(d)}<a class="evbtn" href="alumno.html" style="text-decoration:none">LISTO</a></div>`; return;
+  }
+  if (d.fase === 'lobby') { el.innerHTML = `<div class="fin"><div class="dgran">🎮</div><div class="mt pix">¡ESTÁS DENTRO!</div><p><b>${esc(d.nombre)}</b><br>Mira la pantalla del salón: cuando tu docente empiece, responde desde aquí.</p><p class="gris">${d.unidos} compañero(s) conectados · no salgas de esta pantalla</p></div>`; return; }
+  const p = d.pregunta, rev = d.fase === 'revelada', o = p.opciones || [], y = d.yo || {};
+  const enviado = y.respondio, bloq = rev || enviado;
+  let ops = '';
+  if (p.tipo === 'unica') ops = o.map((t, i) => `<button class="dop c${i}${rev ? (i === d.correcta ? ' ok' : ' dim') : ''}${y.resp === i ? (rev && i !== d.correcta ? ' mia mal' : ' mia') : (enviado && !rev ? ' dim' : '')}" ${bloq ? 'disabled' : ''} onclick="enviar(${i})"><span class="fg">${FORMA[i]}</span><span class="tx"><b>${LET[i]}.</b> ${esc(t)}</span></button>`).join('');
+  else if (p.tipo === 'vf') ops = o.map((t, i) => `<button class="dop vf${i}${rev ? (i === d.correcta ? ' ok' : ' dim') : ''}${y.resp === i ? ' mia' : (enviado && !rev ? ' dim' : '')}" ${bloq ? 'disabled' : ''} onclick="enviar(${i})"><span class="fg">${i === 0 ? '✔' : '✘'}</span><span class="tx">${esc(t)}</span></button>`).join('');
+  else if (p.tipo === 'multi') {
+    const mis = enviado ? (y.resp || []) : SEL;
+    ops = o.map((t, i) => { const on = mis.includes(i), ok = rev && (d.correcta || []).includes(i); return `<button class="dop c${i}${on ? ' sel' : ''}${rev ? (ok ? ' ok' : ' dim') : ''}" ${bloq ? 'disabled' : ''} onclick="alternar(${i})"><span class="fg">${on ? '☑' : '☐'}</span><span class="tx"><b>${LET[i]}.</b> ${esc(t)}</span></button>`; }).join('')
+      + (bloq ? '' : `<div class="acts"><button class="evbtn" ${SEL.length ? '' : 'disabled'} onclick="enviar(SEL.slice().sort())">ENVIAR (${SEL.length})</button></div>`);
+  } else {
+    const vista = vistaOrden(o.length, p.id), mis = enviado ? (y.resp || []) : SEL;
+    ops = vista.map(i => { const k = mis.indexOf(i); return `<button class="dop c${vista.indexOf(i) % 4}${k >= 0 ? ' sel' : ''}${rev ? ' dim' : ''}" ${bloq ? 'disabled' : ''} onclick="ordenar(${i})"><span class="ordn">${k >= 0 ? k + 1 : ''}</span><span class="tx">${esc(o[i])}</span></button>`; }).join('')
+      + (bloq ? '' : `<div class="acts"><button class="evbtn sec" ${SEL.length ? '' : 'disabled'} onclick="SEL.pop();pintar()">↩ DESHACER</button><button class="evbtn" ${SEL.length === o.length ? '' : 'disabled'} onclick="enviar(SEL.slice())">ENVIAR</button></div>`);
+  }
+  const tipoTxt = { multi: 'Marca <b>todas</b> las correctas y pulsa ENVIAR.', orden: 'Toca los pasos <b>en el orden correcto</b> (1.º, 2.º…) y pulsa ENVIAR.' }[p.tipo] || '';
+  let pie = '';
+  if (rev) pie = `<div class="msg">${y.ok ? `✅ ¡Correcto! +${fmt(y.pts)} pts` : enviado ? '❌ Esta no era' : '⏱ No respondiste a tiempo'}</div><div class="corr">Respuesta: ${esc(textoCorrecta(p, d.correcta))}</div><h1 class="pix" style="margin:16px 0 8px;font-size:11px">RANKING</h1>${rankHTML(d)}<p class="gris" style="text-align:center;margin-top:10px">Tu docente pasará a la siguiente pregunta.</p>`;
+  else pie = `<div class="msg">${enviado ? '✔ Respuesta enviada. Esperando al resto…' : ''}</div>`;
+  el.innerHTML = `${cab(d)}<div class="khmini"><span>Pregunta ${d.ronda} de ${d.total}</span><span>${d.respondieron}/${d.unidos} respondieron</span></div>${rev ? '' : '<div class="dtime"><i id="dt"></i></div>'}
+    <p class="qt" style="margin-top:14px">${esc(p.texto)}</p>${tipoTxt && !bloq ? `<p class="gris">${tipoTxt}</p>` : ''}<div class="ops">${ops}</div>${pie}`;
+  if (!rev) animar();
+}
+function animar() {
+  const t = document.getElementById('dt'); if (!t) return; const seg = (ST?.seg || 20) * 1000;
+  const paso = () => { const r = Math.max(0, FIN_AT - performance.now()); t.style.width = (100 * r / seg) + '%'; if (r > 0 && document.getElementById('dt')) RAF = requestAnimationFrame(paso); };
+  paso();
+}
+function alternar(i) { if (ST.yo?.respondio) return; SEL = SEL.includes(i) ? SEL.filter(x => x !== i) : [...SEL, i]; pintar(); }
+function ordenar(i) { if (ST.yo?.respondio) return; if (SEL.includes(i)) { if (SEL[SEL.length - 1] === i) SEL.pop(); } else SEL.push(i); pintar(); }
+async function enviar(resp) {
+  if (ENVIANDO || !ST || ST.fase !== 'respondiendo' || ST.yo?.respondio) return;
+  ENVIANDO = true; ST.yo.respondio = true; ST.yo.resp = resp; pintar();
+  const { error } = await sb.rpc('kh_responder', { p_id: JUEGO, p_resp: resp, p_f: FUERA });
+  ENVIANDO = false; if (error) toast(error.message, true);
+  consultar();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && ST?.fase === 'respondiendo') FUERA++; });
+iniciar();
+</script>
+</body>
+</html>
