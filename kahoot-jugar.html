@@ -40,7 +40,7 @@
 <script>
 const kav = (a, u) => u ? `<img class="kav" src="${esc(avatarSrc(u))}" alt="">` : `<div class="kav">${esc(String(a || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase())}</div>`;
 const FORMA = ['▲', '◆', '●', '■'], LET = ['A', 'B', 'C', 'D'], fmt = n => Number(n || 0).toLocaleString('es-PE');
-let TICK = -1, JUEGO = null, ST = null, CLAVE = '', FUERA = 0, RONDA = -1, SEL = [], ENVIANDO = false, FIN_AT = 0, TP = null, RAF = null, BUSCA = null;
+let SEMT = {}, TICK = -1, JUEGO = null, ST = null, CLAVE = '', FUERA = 0, RONDA = -1, SEL = [], ENVIANDO = false, FIN_AT = 0, TP = null, RAF = null, BUSCA = null;
 // Orden de las tarjetas en "ordenamiento": mezcla fija por pregunta (igual en el proyector y en cada móvil)
 function vistaOrden(n, seed) {
   const idx = [...Array(n).keys()]; let s = (Number(seed) * 9301 + 49297) % 233280;
@@ -52,6 +52,7 @@ const errTxt = e => /schema cache|could not find|does not exist/i.test(e?.messag
 
 async function iniciar() {
   const ses = await sesionORedirigir(); if (!ses) return;
+  try { const { data } = await sb.from('semanas').select('semana, tema'); SEMT = Object.fromEntries((data || []).map(x => [x.semana, x.tema])); } catch (e) {}
   buscar(); BUSCA = setInterval(() => { if (!JUEGO) buscar(); }, 5000);
 }
 async function buscar() {
@@ -93,7 +94,7 @@ function pintar() {
     el.innerHTML = `<div class="fin"><div class="dgran">${pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : '🎉'}</div><div class="mt pix">${top ? '¡ESTÁS EN EL PODIO!' : 'TERMINÓ EL KAHOOT'}</div>
       <p>Quedaste en el puesto <b>${pos}.º</b> con <b>${fmt(d.yo?.total)} puntos</b>. Tu docente guardará el podio en tu registro.</p>${rankHTML(d)}<a class="evbtn" href="alumno.html" style="text-decoration:none">LISTO</a></div>`; return;
   }
-  if (d.fase === 'lobby') { el.innerHTML = `<div class="fin"><div class="dgran">🎮</div><div class="mt pix">¡ESTÁS DENTRO!</div><p><b>${esc(d.nombre)}</b><br>Mira la pantalla del salón: cuando tu docente empiece, responde desde aquí.</p><p class="gris">${d.unidos} compañero(s) conectados · no salgas de esta pantalla</p></div>`; return; }
+  if (d.fase === 'lobby') { el.innerHTML = `<div class="fin"><div class="dgran">🎮</div><div class="mt pix">¡ESTÁS DENTRO!</div><p><b>${esc(d.nombre)}</b>${d.semana && SEMT[d.semana] ? `<br><small>Semana ${d.semana} · ${esc(SEMT[d.semana])}</small>` : ''}<br>Mira la pantalla del salón: cuando tu docente empiece, responde desde aquí.</p><p class="gris">${d.unidos} compañero(s) conectados · no salgas de esta pantalla</p></div>`; return; }
   const p = d.pregunta, rev = d.fase === 'revelada', o = p.opciones || [], y = d.yo || {};
   const enviado = y.respondio, bloq = rev || enviado;
   let ops = '';

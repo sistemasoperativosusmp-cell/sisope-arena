@@ -70,7 +70,7 @@ details.imp{border:2px dashed var(--line);border-radius:12px;padding:10px 14px;m
 <script>
 const FORMA = ['▲', '◆', '●', '■'], LET = ['A', 'B', 'C', 'D'], fmt = n => Number(n || 0).toLocaleString('es-PE');
 const TIPOS = { unica: 'Una opción', vf: 'Verdadero / Falso', multi: 'Selección múltiple', orden: 'Ordenamiento' };
-let AUTO = {}, TICK = -1, SETS = [], PREG = [], SET = null, EDIT = null, JUEGOS = [], ESC = null, ST = null, TP = null, CLAVE = '', FIN_AT = 0, RAF = null, BUSY = false;
+let SEMS = {}, SEMLIST = [], AUTO = {}, TICK = -1, SETS = [], PREG = [], SET = null, EDIT = null, JUEGOS = [], ESC = null, ST = null, TP = null, CLAVE = '', FIN_AT = 0, RAF = null, BUSY = false;
 const kav = (a, u) => u ? `<img class="kav" src="${esc(avatarSrc(u))}" alt="">` : `<div class="kav">${esc(String(a || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase())}</div>`;
 function vistaOrden(n, seed) {
   const idx = [...Array(n).keys()]; let s = (Number(seed) * 9301 + 49297) % 233280;
@@ -85,34 +85,37 @@ async function iniciar() {
   if (!(await esDocente())) { location.replace('alumno.html'); return; }
   $('#quien').textContent = ses.user.email;
   await cargarSeccion(); if (!SECC) { toast('Crea una sección en Ajustes', true); return; }
-  $('#pillSem').textContent = `Kahoot en vivo · Semana ${SECC.semana_actual || '—'}`;
   await cargarTodo();
+  $('#pillSem').textContent = `Kahoot en vivo · ${semTxt(SECC.semana_actual)}`;
   const vivo = JUEGOS.find(x => x.estado === 'en_curso'); if (vivo) abrirEscena(vivo.id);
 }
 async function cargarTodo() {
-  const [a, b, c] = await Promise.all([sb.from('kh_sets').select('*').order('id'), sb.from('kh_preguntas').select('*').order('orden').order('id'),
-    sb.from('kh_juegos').select('id, nombre, estado, creado, preguntas, semana, guardado').eq('seccion_id', SECC.id).order('id', { ascending: false }).limit(8)]);
+  const [a, b, c, sm] = await Promise.all([sb.from('kh_sets').select('*').order('id'), sb.from('kh_preguntas').select('*').order('orden').order('id'),
+    sb.from('kh_juegos').select('id, nombre, estado, creado, preguntas, semana, guardado').eq('seccion_id', SECC.id).order('id', { ascending: false }).limit(8), sb.from('semanas').select('semana, tema, practica, unidad').order('semana')]);
+  SEMLIST = sm?.data || []; SEMS = Object.fromEntries(SEMLIST.map(x => [x.semana, x]));
   if (a.error) { $('#setInfo').innerHTML = `<div class="help" style="color:var(--red)">${esc(errTxt(a.error))}</div>`; return; }
   SETS = a.data || []; PREG = b.data || []; JUEGOS = c.data || [];
   if (!SET || !SETS.some(s => s.id === SET)) SET = SETS[0]?.id ?? null;
   pintarSets(); pintarSem(); pintarHist(); pintarLista(); pintarForm();
 }
+const semTxt = n => n ? `Semana ${n}${SEMS[n]?.tema ? ' · ' + SEMS[n].tema : ''}` : 'Sin semana';
+const semOpts = sel => SEMLIST.map(w => `<option value="${w.semana}" ${w.semana === sel ? 'selected' : ''}>S${w.semana} · ${esc(String(w.tema || '').slice(0, 60))}</option>`).join('');
 const delSet = id => PREG.filter(q => q.set_id === id);
 function pintarSem() {
   const el = $('#semInfo'); if (!el) return; const st = SETS.find(x => x.id === Number($('#selSet')?.value)), act = SECC.semana_actual;
-  el.innerHTML = `<span class="tg y" style="font-size:14px">📅 Semana en curso: ${act || '—'}</span>` + (st ? (st.semana ? `<span class="tg ${st.semana === act ? 'g' : 'r'}" style="font-size:14px">Este set guarda el puntaje en la semana ${st.semana}${st.semana === act ? '' : ' (distinta a la actual)'}</span>` : '<span class="tg r" style="font-size:14px">Este set no tiene semana: asígnala abajo</span>') : '');
+  el.innerHTML = `<span class="tg y" style="font-size:14px">📅 En curso: ${esc(semTxt(act))}</span>` + (st ? (st.semana ? `<span class="tg ${st.semana === act ? 'g' : 'r'}" style="font-size:14px">Este set guarda en: ${esc(semTxt(st.semana))}${st.semana === act ? '' : ' (distinta a la actual)'}</span>` : '<span class="tg r" style="font-size:14px">Este set no tiene semana: asígnala abajo</span>') : '');
 }
 function pintarSets() {
   $('#selSet').innerHTML = SETS.length ? SETS.map(s => `<option value="${s.id}" ${s.id === SET ? 'selected' : ''}>${s.semana ? 'S' + s.semana + ' · ' : ''}${esc(s.nombre)} (${delSet(s.id).filter(q => q.activa).length} preguntas)</option>`).join('') : '<option value="">Aún no hay sets: crea uno abajo</option>';
   $('#setBar').innerHTML = SETS.map(s => `<button class="${s.id === SET ? 'on' : ''}" onclick="verSet(${s.id})">${s.semana ? 'S' + s.semana + ' · ' : ''}${esc(s.nombre)}</button>`).join('') + `<button onclick="nuevoSet()">➕ Nuevo set</button>`;
   const s = SETS.find(x => x.id === SET);
-  $('#setInfo').innerHTML = s ? `<div class="acc" style="margin-bottom:10px"><b>${esc(s.nombre)}</b><small>${delSet(s.id).length} pregunta(s)</small><label style="font-weight:800;font-size:13px;color:var(--mute)">Semana del puntaje <select onchange="cambiarSemana(this.value)"><option value="" ${s.semana ? '' : 'selected'}>— sin semana —</option>${Array.from({ length: 16 }, (_, i) => `<option value="${i + 1}" ${s.semana === i + 1 ? 'selected' : ''}>Semana ${i + 1}</option>`).join('')}</select></label><button class="btn ghost" style="color:var(--navy);border-color:var(--line)" onclick="renombrar()">✏️ Renombrar</button><button class="btn ghost" style="color:var(--red);border-color:var(--red)" onclick="borrarSet()">🗑 Borrar set</button></div>` : '<div class="help">Crea tu primer set con <b>➕ Nuevo set</b>.</div>';
+  $('#setInfo').innerHTML = s ? `<div class="acc" style="margin-bottom:10px"><b>${esc(s.nombre)}</b><small>${delSet(s.id).length} pregunta(s)</small><label style="font-weight:800;font-size:13px;color:var(--mute)">Semana y tema <select onchange="cambiarSemana(this.value)"><option value="" ${s.semana ? '' : 'selected'}>— sin semana —</option>${semOpts(s.semana)}</select></label><button class="btn ghost" style="color:var(--navy);border-color:var(--line)" onclick="renombrar()">✏️ Renombrar</button><button class="btn ghost" style="color:var(--red);border-color:var(--red)" onclick="borrarSet()">🗑 Borrar set</button></div>` : '<div class="help">Crea tu primer set con <b>➕ Nuevo set</b>.</div>';
 }
 function verSet(id) { SET = id; EDIT = null; pintarSets(); pintarLista(); pintarForm(); }
 async function nuevoSet() {
-  const n = prompt('Nombre del set (por ejemplo: Repaso Semana 5 · Virtualización)'); if (!n || !n.trim()) return;
-  const { data, error } = await sb.from('kh_sets').insert({ nombre: n.trim(), semana: SECC.semana_actual || null }).select().single(); if (error) { toast(errTxt(error), true); return; }
-  SET = data.id; await cargarTodo(); toast(`Set creado para la semana ${SECC.semana_actual || '—'}: puedes cambiarla arriba`);
+  const sa = SEMS[SECC.semana_actual]?.semana || null, n = prompt('Nombre del set', sa ? `Kahoot · ${SEMS[sa].tema || 'Semana ' + sa}` : 'Kahoot'); if (!n || !n.trim()) return;
+  const { data, error } = await sb.from('kh_sets').insert({ nombre: n.trim(), semana: sa }).select().single(); if (error) { toast(errTxt(error), true); return; }
+  SET = data.id; await cargarTodo(); toast(`Set creado para ${semTxt(sa)}: puedes cambiarlo arriba`);
 }
 async function cambiarSemana(v) {
   const { error } = await sb.from('kh_sets').update({ semana: v ? Number(v) : null }).eq('id', SET); if (error) { toast(error.message, true); return; }
@@ -186,11 +189,14 @@ async function importar() {
 }
 // ---------- Jugar ----------
 function pintarHist() {
-  $('#hist').innerHTML = JUEGOS.length ? '<small>Últimos Kahoot de esta aula</small>' + JUEGOS.map(g => `<div class="row"><div><b>${esc(g.nombre)}</b> <small>${new Date(g.creado).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })} · ${(g.preguntas || []).length} preguntas${g.semana ? ' · Semana ' + g.semana : ''}</small></div>
+  $('#hist').innerHTML = JUEGOS.length ? '<small>Últimos Kahoot de esta aula</small>' + JUEGOS.map(g => `<div class="row"><div><b>${esc(g.nombre)}</b> <small>${new Date(g.creado).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })} · ${(g.preguntas || []).length} preguntas${g.semana ? ' · ' + esc(semTxt(g.semana)) : ''}</small></div>
     <div class="acc">${g.estado === 'en_curso' ? '<span class="tg y">EN CURSO</span>' : g.estado === 'cancelado' ? '<span class="tg">Cancelado</span>' : '<span class="tg g">Terminado</span>'}${g.estado === 'terminado' ? (g.guardado ? '<span class="tg g">✓ Puntaje guardado</span>' : '<span class="tg y">Sin guardar</span>') : ''}${g.estado === 'cancelado' ? '' : `<button class="btn ghost" style="color:var(--navy);border-color:var(--line)" onclick="abrirEscena(${g.id})">${g.estado === 'en_curso' ? '📺 Volver a la pantalla' : '🏆 Ver podio / guardar'}</button>`}</div></div>`).join('') : '';
 }
 async function iniciarJuego() {
   const set = Number($('#selSet').value); if (!set) { toast('Elige o crea un set', true); return; }
+  const st = SETS.find(x => x.id === set);
+  if (!st?.semana) { toast('Asigna primero una semana a este set', true); return; }
+  if (st.semana !== SECC.semana_actual && !confirm(`Este set guarda el puntaje en ${semTxt(st.semana)}, pero el aula está en ${semTxt(SECC.semana_actual)}. ¿Continuar?`)) return;
   const { data, error } = await sb.rpc('kh_crear', { p_set: set, p_seccion: SECC.id, p_seg: Number($('#selSeg').value) }); if (error) { toast(error.message, true); return; }
   await cargarTodo(); abrirEscena(data);
 }
@@ -252,20 +258,20 @@ function pintarEscena() {
   if (d.estado === 'cancelado') { el.innerHTML = `<div class="dq">🚫 Kahoot cancelado</div><div class="dctl"><button class="go" onclick="cerrarEscena()">Cerrar</button></div>`; return; }
   if (d.estado === 'terminado') {
     const r = d.ranking || [], pod = i => r[i] ? `<div class="pc p${i + 1}"><span class="m">${['🥇', '🥈', '🥉'][i]}</span>${kav(r[i].alias, r[i].avatar)}<span class="n">${esc(r[i].alias)}</span><span class="s">${fmt(r[i].pts)} pts</span><div class="base">${i + 1}</div></div>` : '';
-    el.innerHTML = `<div class="dq">🏁 ${esc(d.nombre)}<br><small style="font-size:.45em;color:#b8c2e6">Semana ${d.semana || '—'}</small></div><div class="khpod">${pod(1)}${pod(0)}${pod(2)}</div>
+    el.innerHTML = `<div class="dq">🏁 ${esc(d.nombre)}<br><small style="font-size:.45em;color:#ffd23f">${esc(semTxt(d.semana))}</small></div><div class="khpod">${pod(1)}${pod(0)}${pod(2)}</div>
       <div class="khrank" style="max-width:520px;margin:0 auto;width:100%">${r.slice(3, 10).map(x => `<div><b>${x.pos}</b>${kav(x.alias, x.avatar)}<span>${esc(x.alias)}</span><i>${fmt(x.pts)}</i></div>`).join('')}</div>
       ${d.errG ? `<div class="khchips"><span style="background:#5a1620;border-color:#e21b3c">⚠️ No se guardó: ${esc(d.errG)}</span></div>` : ''}
       ${d.guardado ? `<div class="khchips"><span style="background:#143d12;border-color:#2f7d16">✅ Puntaje guardado en la semana ${d.semana}${d.nGuardados != null ? ' · ' + d.nGuardados + ' alumno(s)' : ''}</span></div>` : ''}
-      ${barra}<label style="color:#b8c2e6;font-weight:800">Semana <select id="khSem" style="padding:8px;border-radius:8px;font-weight:800">${Array.from({ length: 16 }, (_, i) => `<option ${i + 1 === (d.semana || SECC.semana_actual || 1) ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label><button class="go" onclick="guardarPodio()">${d.guardado ? '🔁 Guardar de nuevo' : '🏆 Guardar puntaje'}</button><button onclick="cerrarEscena()">Cerrar</button></div>`; return;
+      ${barra}<label style="color:#b8c2e6;font-weight:800">Semana <select id="khSem" style="padding:8px;border-radius:8px;font-weight:800">${SEMLIST.map(w => `<option value="${w.semana}" ${w.semana === (d.semana || SECC.semana_actual) ? 'selected' : ''}>S${w.semana} · ${esc(String(w.tema || '').slice(0, 45))}</option>`).join('')}</select></label><button class="go" onclick="guardarPodio()">${d.guardado ? '🔁 Guardar de nuevo' : '🏆 Guardar puntaje'}</button><button onclick="cerrarEscena()">Cerrar</button></div>`; return;
   }
   if (d.fase === 'lobby') {
-    el.innerHTML = `<div class="dtop"><div class="pix" style="color:#ffd23f;font-size:14px">KAHOOT EN VIVO</div><div class="pix" style="font-size:12px">SEMANA ${d.semana || SECC.semana_actual || '—'} · ${d.total} preguntas · ${d.seg} s c/u</div></div>
-      <div class="dq">🎮 ${esc(d.nombre)}<br><small style="font-size:.5em;color:#b8c2e6">Entra desde tu portal → <b>Kahoot en vivo</b> · ${d.unidos} conectado(s)</small></div>
+    el.innerHTML = `<div class="dtop"><div class="pix" style="color:#ffd23f;font-size:14px">KAHOOT EN VIVO</div><div class="pix" style="font-size:12px">SEMANA ${d.semana || '—'} · ${d.total} preguntas · ${d.seg} s c/u</div></div>
+      <div class="dq">🎮 ${esc(d.nombre)}<br><small style="font-size:.5em;color:#ffd23f">${esc(semTxt(d.semana))}</small><br><small style="font-size:.5em;color:#b8c2e6">Entra desde tu portal → <b>Kahoot en vivo</b> · ${d.unidos} conectado(s)</small></div>
       <div class="khchips">${(d.alias_unidos || []).map(a => `<span>${kav(a.alias, a.avatar)}${esc(a.alias)}</span>`).join('') || '<span>Esperando alumnos…</span>'}</div>
       ${barra}<button class="go" onclick="accion('siguiente')">▶ Empezar (${d.unidos})</button><button class="no" onclick="accion('cancelar')">✕ Cancelar</button><button onclick="cerrarEscena()">Ocultar</button></div>`; return;
   }
   const rev = d.fase === 'revelada', p = d.pregunta, extra = { multi: 'Selección múltiple: marca todas las correctas', orden: 'Ordenamiento: toca los pasos en el orden correcto' }[p.tipo] || '';
-  el.innerHTML = `<div class="dtop"><div class="pix" style="color:#ffd23f;font-size:14px">SEMANA ${d.semana || SECC.semana_actual || '—'} · PREGUNTA ${d.ronda} / ${d.total}</div><div class="dlisto" style="font-size:18px">${d.respondieron} / ${d.unidos} respondieron</div>${rev ? '' : '<div class="dnum" id="dn"></div>'}</div>
+  el.innerHTML = `<div class="dtop"><div class="pix" style="color:#ffd23f;font-size:14px">SEMANA ${d.semana || '—'} · PREGUNTA ${d.ronda} / ${d.total}</div><div class="dlisto" style="font-size:18px">${d.respondieron} / ${d.unidos} respondieron</div>${rev ? '' : '<div class="dnum" id="dn"></div>'}</div>
     ${rev ? '' : '<div class="dtime"><i id="dt"></i></div>'}
     <div class="dq">${esc(p.texto)}${extra ? `<br><small style="font-size:.45em;color:#b8c2e6">${extra}</small>` : ''}</div>
     <div class="khcols"><div class="dops" style="grid-template-columns:${p.tipo === 'orden' ? '1fr' : '1fr 1fr'};max-width:none">${opcionesEsc(d, rev)}</div>${rev ? `<div><div class="pix" style="font-size:11px;color:#ffd23f;margin-bottom:8px">RANKING</div>${rankEsc(d)}</div>` : ''}</div>
