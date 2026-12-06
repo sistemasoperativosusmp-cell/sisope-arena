@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Docente</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612061300">
+<link rel="stylesheet" href="assets/app.css?v=202612061400">
 </head>
 <body>
 <header class="top">
@@ -54,8 +54,8 @@
 </main>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612061300"></script>
-<script src="assets/comun.js?v=202612061300"></script>
+<script src="assets/config.js?v=202612061400"></script>
+<script src="assets/comun.js?v=202612061400"></script>
 <script>
 let SEMANAS = [], FILAS = [], SESI = {}, TIT_U = {};
 // Cada práctica corresponde a una unidad del sílabo (los títulos se editan en Ajustes → Semanas y temas)
@@ -108,7 +108,7 @@ async function mostrarSecciones() {
 }
 async function elegirSeccion(id) {
   const x = SECCIONES.find(s => s.id === id); if (!x) return;
-  SECC = x; try { localStorage.setItem('sisope_seccion', x.id); sessionStorage.setItem('sisope_ini', x.id); } catch (e) {}
+  SECC = x; pintarBarraDoc(); try { localStorage.setItem('sisope_seccion', x.id); sessionStorage.setItem('sisope_ini', x.id); } catch (e) {}
   const sel = $('#secSel'); if (sel) sel.value = String(x.id);
   await abrirSesion();
 }
@@ -222,7 +222,7 @@ $('#iniciar').addEventListener('click', async () => {
   b.disabled = false;
   if (error) { toast('Error: ' + error.message, true); return; }
   toast(`Semana ${semanaSel()}: ${data} filas nuevas creadas`);
-  const { data: sem } = await sb.from('semanas').select('*').order('semana'); SEMANAS = sem || SEMANAS; SESI = await podiosSeccion(SECC.id); SECC.semana_actual = semanaSel();
+  const { data: sem } = await sb.from('semanas').select('*').order('semana'); SEMANAS = sem || SEMANAS; SESI = await podiosSeccion(SECC.id); SECC.semana_actual = semanaSel(); pintarBarraDoc();
   await cargarAsistencia(); await cargarStats();
 });
 iniciar();

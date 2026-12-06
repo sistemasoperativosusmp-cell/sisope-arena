@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Proyecto grupal</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612061330">
+<link rel="stylesheet" href="assets/app.css?v=202612061400">
 <style>
 .pg-und{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
 .pg-und button{border:2px solid var(--uc);background:#fff;color:var(--uc);font-weight:800;border-radius:12px;padding:9px 16px;cursor:pointer;font-size:14px}
@@ -49,8 +49,8 @@
 </main>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612061330"></script>
-<script src="assets/comun.js?v=202612061330"></script>
+<script src="assets/config.js?v=202612061400"></script>
+<script src="assets/comun.js?v=202612061400"></script>
 <script>
 const UNID = [['UNIDAD I', 'I', 1], ['UNIDAD II', 'II', 2], ['UNIDAD III', 'III', 3], ['UNIDAD IV', 'IV', 4]];
 const AVS = [-1, 0, 0.5, 1], RUB = [0, 0.5, 1], RESK = [['pf_r_tecnico', 'Skill técnico'], ['pf_r_analisis', 'Análisis crítico'], ['pf_r_investigo', 'Investigó más']];
@@ -62,7 +62,7 @@ async function iniciar() {
   if (!(await esDocente())) { location.replace('alumno.html'); return; }
   $('#quien').textContent = ses.user.email;
   await cargarSeccion(); if (!SECC) { toast('Crea una sección en Ajustes', true); return; }
-  $('#pills').innerHTML = `<span>${esc(SECC.nombre)}</span><span>Proyecto grupal</span>`;
+  pintarBarraDoc('<span>Proyecto grupal</span>');
   const { data: s } = await sb.from('semanas').select('semana, tema, unidad, practica').order('semana'); SEMS = s || [];
   UN = SEMS.find(x => x.semana === (SECC.semana_actual || 1))?.unidad || 'UNIDAD I';
   await cargar();

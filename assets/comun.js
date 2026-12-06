@@ -58,8 +58,20 @@ async function cargarSeccion() {
   let id = null; try { id = Number(localStorage.getItem('sisope_seccion')); } catch (e) {}
   SECC = SECCIONES.find(s => s.id === id) || SECCIONES[0] || null;
   try { if (SECC) localStorage.setItem('sisope_seccion', SECC.id); } catch (e) {}
-  pintarSelector();
+  pintarSelector(); pintarBarraDoc();
   return SECC;
+}
+// Barra principal homologada de todas las pantallas del docente: Sección · Semana actual · Fecha (hora de Lima)
+function barraBase() {
+  const f = new Date().toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Lima' }).replace(/\./g, '');
+  return `<span>${esc(SECC?.nombre || 'Sin sección')}</span><span>Semana ${SECC?.semana_actual || 1}</span><span>${esc(f)}</span>`;
+}
+function pintarBarraDoc(extra) {
+  const h = document.querySelector('header.top'); if (!h) return;
+  let p = h.querySelector('.pills');
+  if (!p) { p = document.createElement('div'); p.className = 'pills'; p.id = 'pills'; h.insertBefore(p, h.querySelector('.who')); }
+  if (window.__pillExtra === undefined) window.__pillExtra = p.innerHTML;
+  p.innerHTML = barraBase() + (extra !== undefined ? extra : window.__pillExtra);
 }
 function pintarSelector() {
   const n = document.getElementById('nav'); if (!n || !SECCIONES.length || document.getElementById('secSel')) return;

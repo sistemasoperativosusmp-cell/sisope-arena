@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Progreso</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612061330">
+<link rel="stylesheet" href="assets/app.css?v=202612061400">
 <style>
 .evo{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .evo0{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -40,7 +40,7 @@ details.mis[open]>summary{margin-bottom:10px}
 <body>
 <header class="top">
   <div class="pix">SISOPE ARENA · DOCENTE</div>
-  <div class="pills"><span>Progreso y seguimiento</span><span id="semAct"></span></div>
+  <div class="pills"><span>Progreso y seguimiento</span></div>
   <div class="who"><span id="quien"></span><button class="btn ghost" onclick="salir()">Salir</button></div>
 </header>
 <nav class="tabs" id="nav"></nav>
@@ -87,9 +87,9 @@ details.mis[open]>summary{margin-bottom:10px}
 <div class="modal hide" id="mAud" onclick="if (event.target === this) this.classList.add('hide')"><div class="box plain det"><div class="dethead"><h2 class="pix" style="color:var(--navy)">AUDITORÍA DE PUNTAJE</h2><button class="sbtn" onclick="$('#mAud').classList.add('hide')">✕ Cerrar</button></div><div id="mAudCuerpo" style="width:100%"><div class="vac2">Revisando…</div></div></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612061330"></script>
-<script src="assets/insignias.js?v=202612061330"></script>
-<script src="assets/comun.js?v=202612061330"></script>
+<script src="assets/config.js?v=202612061400"></script>
+<script src="assets/insignias.js?v=202612061400"></script>
+<script src="assets/comun.js?v=202612061400"></script>
 <script>
 const C_AL = '#6f3cc3', C_CL = '#e0742a';
 const CAT = [['jm', 'Juego del Miedo'], ['gr', 'Trabajo grupal'], ['lab', 'Laboratorio'], ['foro', 'Foro'], ['quiz', 'Quiz'], ['kah', 'Kahoot']];
@@ -130,7 +130,6 @@ async function iniciar() {
   NOT = Object.fromEntries(q[2].data.map(x => [x.jugador_id, x])); OBS = q[3].data;
   ETQ = Object.fromEntries(q[4].data.map(x => [x.nombre, x])); const pod = await podiosSeccion(SECC.id); SEMS = Object.fromEntries(q[5].data.map(x => [x.semana, { ...x, kahoot_podio: pod[x.semana]?.kahoot_podio || 3 }]));
   CFG = Object.fromEntries(q[6].data.map(x => [x.clave, x.valor])); ACT = SECC.semana_actual || 1;
-  $('#semAct').textContent = SECC.nombre + ' · semana ' + ACT;
   $('#undLey').textContent = UNIDADES.map(u => u[1] + ' ' + tituloU(u[1])).join(' · ');
   calcular(); pintarLista();
   const prim = ordenados()[0]; if (prim) elegir(prim.id);

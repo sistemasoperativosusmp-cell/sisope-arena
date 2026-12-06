@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Juego del Miedo</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612061300">
+<link rel="stylesheet" href="assets/app.css?v=202612061400">
 </head>
 <body>
 <header class="top">
@@ -101,8 +101,8 @@
 
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612061300"></script>
-<script src="assets/comun.js?v=202612061300"></script>
+<script src="assets/config.js?v=202612061400"></script>
+<script src="assets/comun.js?v=202612061400"></script>
 <script>
 let DEUDA = {}, SEM = 1, FILAS = [], ETQ = [], OBS = {}, RADAR = {}, PA = 0.5, PF = 0.5, soloMudos = false, PILA = [], ELEGIDOS = new Set(), SEL = new Set(), VIC = null, ETQ_ALUMNO = null;
 const num = n => Number(n || 0);
@@ -122,7 +122,7 @@ async function iniciar() {
   SEM = SECC.semana_actual || 1; PA = Number(c.JMAcierto) || 0.5; PF = Number(c.JMFallo) || 0.5;
   document.querySelectorAll('.pAc').forEach(e => e.textContent = fmt(PA)); document.querySelectorAll('.pFa').forEach(e => e.textContent = fmt(PF));
   const { data: s } = await sb.from('semanas').select('*').eq('semana', SEM).maybeSingle();
-  $('#pills').innerHTML = [SECC.nombre, `Semana ${SEM}`, s?.tema ? `${s.tema}${s.unidad ? ' · ' + s.unidad : ''}` : null, s?.practica, s?.tipo_grupal ? 'Grupal: ' + s.tipo_grupal : null].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('');
+  pintarBarraDoc([s?.tema ? `${s.tema}${s.unidad ? ' · ' + s.unidad : ''}` : null, s?.practica, s?.tipo_grupal ? 'Grupal: ' + s.tipo_grupal : null].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join(''));
   await cargar();
 }
 
