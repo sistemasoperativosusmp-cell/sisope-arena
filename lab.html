@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Laboratorio</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612050801">
+<link rel="stylesheet" href="assets/app.css?v=202612061200">
 </head>
 <body>
 <header class="top">
@@ -30,9 +30,9 @@
 </main>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612050801"></script>
-<script src="assets/comun.js?v=202612050801"></script>
-<script src="assets/casa.js?v=202612050801"></script>
+<script src="assets/config.js?v=202612061200"></script>
+<script src="assets/comun.js?v=202612061200"></script>
+<script src="assets/casa.js?v=202612061200"></script>
 <script>
 window.CASA = {
   campos: 'lab, lab_bonus', max: 3, grid: '260px minmax(520px,1fr) minmax(170px,220px) 80px',
@@ -40,7 +40,14 @@ window.CASA = {
     { campo: 'lab', titulo: 'Nota del laboratorio (individual)', sub: 'No cumplió −2 · 0 a 3 puntos', opciones: [[-2, 'No cumplió −2'], 0, 0.5, 1, 1.5, 2, 2.5, 3], masivo: [-2, 0, 2, 2.5, 3] },
     { campo: 'lab_bonus', titulo: 'Bonificación', sub: 'investigó algo adicional', tipo: 'bono' }
   ],
-  total: f => (nv(f.lab) || 0) + (nv(f.lab_bonus) || 0),
+  preparar: async () => {
+    const u = String(SEMANAS.find(s => s.semana === SEM)?.unidad || '').replace(/UNIDAD/i, '').trim() || 'II';
+    if (CASA.cfgLab === undefined) { const { data } = await sb.from('config').select('clave, valor').like('clave', 'LabTope%'); CASA.cfgLab = Object.fromEntries((data || []).map(x => [x.clave, Number(x.valor)])); }
+    const t = CASA.cfgLab['LabTope' + u] ?? (u === 'I' ? 2 : 3); CASA.tope = t;
+    const op = [[-2, 'No cumplió −2']]; for (let v = 0; v <= t + 1e-9; v += 0.5) op.push(v);
+    CASA.cols[0].opciones = op; CASA.cols[0].masivo = [-2, 0, t]; CASA.cols[0].sub = `No cumplió −2 · 0 a ${t} puntos (Unidad ${u})`; CASA.max = t;
+  },
+  total: f => Math.min(nv(f.lab) || 0, CASA.tope || 3) + (nv(f.lab_bonus) || 0),
   calificado: f => f.lab !== null && f.lab !== undefined
 };
 iniciarCasa();

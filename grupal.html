@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Trabajo grupal</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612050801">
+<link rel="stylesheet" href="assets/app.css?v=202612061200">
 </head>
 <body>
 <header class="top">
@@ -48,13 +48,15 @@
 </div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612050801"></script>
-<script src="assets/comun.js?v=202612050801"></script>
+<script src="assets/config.js?v=202612061200"></script>
+<script src="assets/comun.js?v=202612061200"></script>
 <script>
 let SEM = 1, FILAS = [];
 const PART = [['Lideró', 'Lideró'], ['Apoyó', 'Apoyó'], ['Habló', 'Habló'], ['Intentando', 'Intentando'], ['No participó', 'No part.']];
 const CRIT = ['gr_comunicacion', 'gr_tecnico', 'gr_analisis'];
 const NIV = [0, 0.5, 1];
+const AVS = [-1, 0, 0.5, 1];
+const valAvance = filas => { const v = filas.map(f => Number(f.avance || 0)); return v.every(x => x === v[0]) ? v[0] : null; };
 const n = v => v === null || v === undefined ? null : Number(v);
 const total = f => CRIT.reduce((s, c) => s + (n(f[c]) || 0), 0);
 const fmt = x => String(Math.round(x * 10) / 10);
@@ -77,7 +79,7 @@ async function iniciar() {
   const { data: s } = await sb.from('semanas').select('*').eq('semana', SEM).maybeSingle();
   SEMINFO = s || {}; pintarPills();
   $('#tipo').innerHTML = TIPOS.map(t => `<option ${t === SEMINFO.tipo_grupal ? 'selected' : ''}>${t}</option>`).join('') + (SEMINFO.tipo_grupal ? '' : '<option value="" selected>— elige —</option>');
-  const { data, error } = await sb.from('detalle').select('id, jugador_id, asistencia, tipo_grupal, participacion_grupal, gr_comunicacion, gr_tecnico, gr_analisis, extra, falta, tema_grupal, jugadores!inner(nombre, alias, consultora, rol_consultora, seccion_id)').eq('semana', SEM).eq('jugadores.seccion_id', SECC.id);
+  const { data, error } = await sb.from('detalle').select('id, jugador_id, asistencia, tipo_grupal, participacion_grupal, gr_comunicacion, gr_tecnico, gr_analisis, avance, extra, falta, tema_grupal, jugadores!inner(nombre, alias, consultora, rol_consultora, seccion_id)').eq('semana', SEM).eq('jugadores.seccion_id', SECC.id);
   if (error) { toast('Error al cargar: ' + error.message, true); return; }
   const [{ data: et }, { data: ob }] = await Promise.all([sb.from('etiquetas').select('*').order('tipo').order('nombre'), sb.from('observaciones').select('jugador_id, etiquetas').eq('semana', SEM)]);
   ETQ = et || []; OBS = Object.fromEntries((ob || []).map(o => [o.jugador_id, o.etiquetas || []]));
@@ -131,6 +133,7 @@ function pintar() {
         ${CRIT.map((c, i) => `<div class="cel" data-l="${CRIT_N[i]} · todos"><span class="seg bulk"><i>Todos</i>${NIV.map(v => `<button onclick='masivo(${JSON.stringify(g)}, "${c}", ${v})'>${v}</button>`).join('')}</span></div>`).join('')}
         <div class="vacio"></div>
         <div class="cel" data-l="Bonus / Falta · equipo">${netoHTML(null, 0, `ajusteGrupo(${esc(JSON.stringify(g))}, -1)`, `ajusteGrupo(${esc(JSON.stringify(g))}, 1)`, 'equipo')}</div></div>
+      <div class="avrow"><b>📈 Avance del equipo</b><small>Puntaje general de la consultora esta semana · aplica a todos los integrantes</small><span class="seg">${AVS.map(v => `<button class="${valAvance(filas) === v ? 'on' : ''} ${v < 0 ? 'neg' : ''}" onclick='avanceEq(${JSON.stringify(g)}, ${v})'>${v > 0 ? '+' + v : v}</button>`).join('')}</span></div>
       ${filas.map(f => `<div class="grrow ${f.asistencia === 'Ausente' ? 'aus' : ''}">
         <div><b>${esc(f.jugadores?.nombre)}</b><small>${esc(f.jugadores?.alias)}${f.jugadores?.rol_consultora ? ' · ' + esc(f.jugadores.rol_consultora) : ''}${f.asistencia === 'Ausente' ? ' · AUSENTE' : f.asistencia === 'Tarde' ? ' · TARDE' : ''}</small>${chipsEtq(f.jugador_id)}</div>
         <div class="cel" data-l="Participación">${seg(f, 'participacion_grupal', PART, 'part')}</div>
@@ -188,6 +191,14 @@ async function ajuste(id, signo) {
 async function ajusteGrupo(g, signo) {
   const k = await aplicar(FILAS.filter(f => (f.jugadores?.consultora || 'SIN CONSULTORA') === g), signo);
   if (k) toast(`${g}: ${signo > 0 ? 'bonus +' : 'falta −'}${PASO} para ${k} alumnos`, signo < 0);
+}
+async function avanceEq(g, v) {
+  const filas = FILAS.filter(f => (f.jugadores?.consultora || 'SIN CONSULTORA') === g); if (!filas.length) return;
+  const nuevo = valAvance(filas) === v ? 0 : v, antes = filas.map(f => f.avance);
+  filas.forEach(f => f.avance = nuevo); pintar();
+  const { error } = await sb.from('detalle').update({ avance: nuevo }).in('id', filas.map(f => f.id));
+  if (error) { filas.forEach((f, i) => f.avance = antes[i]); pintar(); toast(/avance|schema cache/i.test(error.message) ? 'Falta ejecutar el script 48 en Supabase' : 'No se guardó: ' + error.message, true); return; }
+  toast(`${g}: avance ${nuevo > 0 ? '+' : ''}${nuevo} para ${filas.length} alumnos`, nuevo < 0);
 }
 async function guardarTema(g, tema) {
   const fs = FILAS.filter(f => (f.jugadores?.consultora || 'SIN CONSULTORA') === g); const t = tema.trim() || null;

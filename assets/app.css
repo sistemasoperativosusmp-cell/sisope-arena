@@ -917,3 +917,7 @@ body.arena .pie{color:#8fa0bf}
 .arena .hund>summary b,.arena .hund.u3>summary b{color:#fff;filter:none}
 .arena .hund.u1{--uc:#a678ff}.arena .hund.u2{--uc:#3ddc66}.arena .hund.u3{--uc:#ffd23f}.arena .hund.u4{--uc:#4da3ff}
 .hund .hpl .hr{border-left:3px solid var(--uc);margin-left:2px}
+
+/* Avance del equipo (puntaje general de la consultora) */
+.avrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 12px;background:#eef3ff;border-bottom:1px solid var(--line)}
+.avrow small{color:#6b7794;font-weight:700;flex:1;min-width:200px}

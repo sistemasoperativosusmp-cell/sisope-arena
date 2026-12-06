@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Progreso</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612051015">
+<link rel="stylesheet" href="assets/app.css?v=202612061200">
 <style>
 .evo{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .evo0{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -87,15 +87,16 @@ details.mis[open]>summary{margin-bottom:10px}
 <div class="modal hide" id="mAud" onclick="if (event.target === this) this.classList.add('hide')"><div class="box plain det"><div class="dethead"><h2 class="pix" style="color:var(--navy)">AUDITORÍA DE PUNTAJE</h2><button class="sbtn" onclick="$('#mAud').classList.add('hide')">✕ Cerrar</button></div><div id="mAudCuerpo" style="width:100%"><div class="vac2">Revisando…</div></div></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612051015"></script>
-<script src="assets/insignias.js?v=202612051015"></script>
-<script src="assets/comun.js?v=202612051015"></script>
+<script src="assets/config.js?v=202612061200"></script>
+<script src="assets/insignias.js?v=202612061200"></script>
+<script src="assets/comun.js?v=202612061200"></script>
 <script>
 const C_AL = '#6f3cc3', C_CL = '#e0742a';
 const CAT = [['jm', 'Juego del Miedo'], ['gr', 'Trabajo grupal'], ['lab', 'Laboratorio'], ['foro', 'Foro'], ['quiz', 'Quiz'], ['kah', 'Kahoot']];
 const VOZ_GR = { 'Lideró': 3, 'Apoyó': 2, 'Habló': 1, 'Intentando': 0.5 };
 let SOLOFB = false, FB = {}, RANK = {}, RCONS = [], M0 = {}, STK = {}, EQP = [];
 let FILP = '', J = [], DET = [], NOT = {}, OBS = [], ETQ = {}, SEMS = {}, CFG = {}, ACT = 1, FIL = '', SEL = null, RES = {};
+const labTope = d => { const u = String(d.unidad || '').replace(/UNIDAD/i, '').trim() || 'II', v = CFG['LabTope' + u]; return v === undefined || v === null || v === '' ? (u === 'I' ? 2 : 3) : Number(v); };
 const n = v => Number(v || 0), r1 = v => String(Math.round(v * 10) / 10), r2 = v => (Math.round(v * 100) / 100).toFixed(2);
 
 async function iniciar() {
@@ -139,7 +140,7 @@ async function iniciar() {
 function partes(d) {
   const k = n(d.kahoot_pos), podio = SEMS[d.semana]?.kahoot_podio || 3, c = (x, def) => (CFG[x] === undefined || CFG[x] === null || CFG[x] === '' ? def : Number(CFG[x]));
   const kah = !k || k >= 99 || d.asistencia === 'Ausente' ? 0 : k === 1 ? c('KahootP1', 1) : k === 2 ? c('KahootP2', 0.5) : k === 3 ? c('KahootP3', 0) : k <= podio ? c('KahootExtra', 0) : 0;
-  return { jm: n(d.jm_aciertos) * c('JMAcierto', 0.5) - n(d.jm_fallos) * c('JMFallo', 0.5), gr: n(d.gr_comunicacion) + n(d.gr_tecnico) + n(d.gr_analisis) + n(d.extra) - n(d.falta), lab: n(d.lab) + n(d.lab_bonus), foro: n(d.foro_tecnico) + n(d.foro_analisis) + n(d.foro_bonus), quiz: n(d.quiz), kah };
+  return { jm: n(d.jm_aciertos) * c('JMAcierto', 0.5) - n(d.jm_fallos) * c('JMFallo', 0.5), gr: n(d.gr_comunicacion) + n(d.gr_tecnico) + n(d.gr_analisis) + n(d.avance) + n(d.extra) - n(d.falta), lab: Math.min(n(d.lab), labTope(d)) + n(d.lab_bonus), foro: n(d.foro_tecnico) + n(d.foro_analisis) + n(d.foro_bonus), quiz: n(d.quiz), kah };
 }
 const voz = d => n(d.jm_aciertos) + n(d.part_vol) + (VOZ_GR[d.participacion_grupal] || 0);
 const total = p => Object.values(p).reduce((a, b) => a + b, 0);
@@ -198,7 +199,7 @@ const nivelLogro = p => p === null ? ['—', 'nl0'] : p >= 0.9 ? ['Destacado', '
 function competencias(fs, nt) {
   const prom = arr => { const v = arr.filter(x => x !== null && x !== undefined && !isNaN(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const pas = fs.filter(d => d.semana < ACT || d.semana === ACT);
-  const lab = pas.map(d => d.lab === null ? null : Math.max(0, n(d.lab)) / 3), quiz = pas.map(d => d.quiz === null ? null : Math.min(1, n(d.quiz) / 3));
+  const lab = pas.map(d => d.lab === null ? null : Math.min(1, Math.max(0, n(d.lab)) / labTope(d))), quiz = pas.map(d => d.quiz === null ? null : Math.min(1, n(d.quiz) / 3));
   const jmAcc = (() => { const a = pas.reduce((s, d) => s + n(d.jm_aciertos), 0), f = pas.reduce((s, d) => s + n(d.jm_fallos), 0); return a + f ? a / (a + f) : null; })();
   // Escala equilibrada: en las rúbricas Deficiente 0 → 0%, Bueno 0.5 → 75% (logrado), Excelente 1 → 100%
   const rub = v => v === null || v === undefined ? null : n(v) >= 1 ? 1 : n(v) >= 0.5 ? 0.75 : 0;
@@ -602,7 +603,7 @@ function irFeedback() { const t = $('#fbTxt'); if (!t) return; t.scrollIntoView(
 function perfiles(x, fs, etqs) {
   const pas = fs.filter(d => d.semana <= ACT), out = [];
   const prom = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
-  const escrito = prom([...pas.filter(d => d.lab !== null).map(d => Math.max(0, n(d.lab)) / 3), ...pas.filter(d => d.foro_tecnico !== null || d.foro_analisis !== null).map(d => (n(d.foro_tecnico) + n(d.foro_analisis)) / 2)]);
+  const escrito = prom([...pas.filter(d => d.lab !== null).map(d => Math.min(1, Math.max(0, n(d.lab)) / labTope(d))), ...pas.filter(d => d.foro_tecnico !== null || d.foro_analisis !== null).map(d => (n(d.foro_tecnico) + n(d.foro_analisis)) / 2)]);
   const a = pas.reduce((s, d) => s + n(d.jm_aciertos), 0), f = pas.reduce((s, d) => s + n(d.jm_fallos), 0), jm = a + f >= 3 ? a / (a + f) : null;
   const presentes = pas.filter(d => d.asistencia !== 'Ausente'), vozProm = presentes.length ? x.vozTot / presentes.length : 0;
   const tarde = pas.filter(d => d.asistencia === 'Tarde').length, sinEntrega = pas.filter(d => d.semana < ACT && (d.lab === null || n(d.lab) < 0)).length;
