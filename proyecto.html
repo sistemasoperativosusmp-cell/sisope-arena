@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SISOPE Arena · Proyecto grupal</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=202612061300">
+<style>
+.pg-und{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.pg-und button{border:2px solid var(--uc);background:#fff;color:var(--uc);font-weight:800;border-radius:12px;padding:9px 16px;cursor:pointer;font-size:14px}
+.pg-und button.on{background:var(--uc);color:#fff}
+.pg-und .u1{--uc:#7b3fe4}.pg-und .u2{--uc:#1f9d3a}.pg-und .u3{--uc:#c99500}.pg-und .u4{--uc:#2d6ee0}
+.pg-und .u3.on{color:#2b2100}
+.pgbox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px;border-left:8px solid var(--uc,#7b3fe4)}
+.pgbox h3{margin:0 0 4px;font-size:13px}
+.pgbox .help{margin:0 0 10px}
+.avt{width:100%;border-collapse:collapse}
+.avt th,.avt td{padding:7px 8px;border-bottom:1px solid #e6eaf5;text-align:center;font-size:13px}
+.avt th:first-child,.avt td:first-child{text-align:left;font-weight:800}
+.avt th small{display:block;color:#6b7794;font-weight:700}
+.avt td.tot{font-weight:800}
+.avt td.tot.neg{color:#d0283b}
+.avt .seg button{padding:5px 8px;font-size:12px}
+.avt .seg button.neg.on{background:#d0283b}
+.pfc{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.pfc .cab{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:#f3f5fc}
+.pfc .cab b{flex:1;min-width:140px}
+.pfc .cab label{font-size:12px;font-weight:800;color:#44506f;display:flex;flex-direction:column;gap:4px}
+.pfr{display:grid;grid-template-columns:minmax(160px,1.4fr) auto auto 60px;gap:12px;align-items:center;padding:7px 12px;border-top:1px solid #edf0f6}
+.pfr small{display:block;color:#6b7794;font-weight:700}
+.pfr .t{text-align:right;font-weight:800;color:var(--purple)}
+.pfr.aus{opacity:.55}
+.pfr .l{font-size:11px;font-weight:800;color:#6b7794;display:block;margin-bottom:3px}
+@media(max-width:760px){.pfr{grid-template-columns:1fr 1fr}.avt{display:block;overflow-x:auto}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="pix">SISOPE ARENA · DOCENTE</div>
+  <div class="pills" id="pills"></div>
+  <div class="who"><span id="quien"></span><button class="btn ghost" onclick="salir()">Salir</button></div>
+</header>
+<nav class="tabs" id="nav"></nav>
+<main>
+  <div class="pg-und" id="und"></div>
+  <div id="cuerpo"><div class="empty">Cargando…</div></div>
+</main>
+<div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js?v=202612061300"></script>
+<script src="assets/comun.js?v=202612061300"></script>
+<script>
+const UNID = [['UNIDAD I', 'I', 1], ['UNIDAD II', 'II', 2], ['UNIDAD III', 'III', 3], ['UNIDAD IV', 'IV', 4]];
+const AVS = [-1, 0, 0.5, 1], RUB = [0, 0.5, 1], RESP = [0, 1, 2, 3];
+const n = v => v === null || v === undefined ? null : Number(v), f1 = x => String(Math.round(x * 10) / 10);
+let UN = 'UNIDAD I', SEMS = [], FILAS = [], ULT = null;
+
+async function iniciar() {
+  const ses = await sesionORedirigir(); if (!ses) return;
+  if (!(await esDocente())) { location.replace('alumno.html'); return; }
+  $('#quien').textContent = ses.user.email;
+  await cargarSeccion(); if (!SECC) { toast('Crea una sección en Ajustes', true); return; }
+  $('#pills').innerHTML = `<span>${esc(SECC.nombre)}</span><span>Proyecto grupal</span>`;
+  const { data: s } = await sb.from('semanas').select('semana, tema, unidad, practica').order('semana'); SEMS = s || [];
+  UN = SEMS.find(x => x.semana === (SECC.semana_actual || 1))?.unidad || 'UNIDAD I';
+  await cargar();
+}
+async function elegirU(u) { UN = u; await cargar(); }
+async function cargar() {
+  $('#und').innerHTML = UNID.map(([u, r, k]) => `<button class="u${k} ${u === UN ? 'on' : ''}" onclick="elegirU('${u}')">Unidad ${r}</button>`).join('');
+  const sems = SEMS.filter(x => x.unidad === UN); const k = UNID.find(x => x[0] === UN)[2];
+  $('#cuerpo').style.setProperty('--uc', ['', '#7b3fe4', '#1f9d3a', '#c99500', '#2d6ee0'][k]);
+  if (!sems.length) { $('#cuerpo').innerHTML = '<div class="empty">Esta unidad aún no tiene semanas en el plan (Ajustes → Semanas y temas).</div>'; return; }
+  const { data, error } = await sb.from('detalle').select('id, jugador_id, semana, asistencia, avance, pf_solucion, pf_costos, pf_rol, pf_respuestas, jugadores!inner(nombre, alias, consultora, rol_consultora, seccion_id)').in('semana', sems.map(x => x.semana)).eq('jugadores.seccion_id', SECC.id);
+  if (error) { $('#cuerpo').innerHTML = `<div class="empty">${/pf_|avance|schema cache/i.test(error.message) ? 'Falta ejecutar los scripts 48 y 49 en Supabase.' : esc(error.message)}</div>`; return; }
+  FILAS = (data || []).sort((a, b) => (a.jugadores?.nombre || '').localeCompare(b.jugadores?.nombre || ''));
+  const conFilas = new Set(FILAS.map(f => f.semana)), ultima = [...sems].reverse().find(x => conFilas.has(x.semana)) || sems[sems.length - 1];
+  ULT = ultima.semana; pintar(sems);
+}
+const cons = f => f.jugadores?.consultora || 'SIN CONSULTORA';
+function pintar(sems) {
+  const grupos = {}; FILAS.forEach(f => (grupos[cons(f)] = grupos[cons(f)] || []).push(f));
+  const nombres = Object.keys(grupos).sort(), abiertas = new Set(FILAS.map(f => f.semana));
+  if (!nombres.length) { $('#cuerpo').innerHTML = '<div class="empty">Aún no hay alumnos con semanas iniciadas en esta unidad.</div>'; return; }
+  const celda = (g, s) => {
+    if (!abiertas.has(s)) return '<span style="color:#9aa3bd">—</span>';
+    const fs = grupos[g].filter(f => f.semana === s), v = fs.map(f => Number(f.avance || 0)), uno = v.length && v.every(x => x === v[0]) ? v[0] : null;
+    return `<span class="seg">${AVS.map(a => `<button class="${uno === a ? 'on' : ''} ${a < 0 ? 'neg' : ''}" onclick='avance(${JSON.stringify(g)}, ${s}, ${a})'>${a > 0 ? '+' + a : a}</button>`).join('')}</span>`;
+  };
+  const totAv = g => { const ps = new Map(); grupos[g].forEach(f => { if (!ps.has(f.semana)) ps.set(f.semana, Number(f.avance || 0)); }); return [...ps.values()].reduce((a, b) => a + b, 0); };
+  const tabla = `<div class="pgbox"><h3 class="pix">AVANCES SEMANALES</h3><p class="help">Puntaje general de cada consultora por semana (−1, 0, 0.5 o 1). Aplica a todos los integrantes. Toca otra vez el valor marcado para quitarlo.</p>
+    <table class="avt"><thead><tr><th>Consultora</th>${sems.map(x => `<th>S${x.semana}<small>${esc(x.tema || '')}</small></th>`).join('')}<th>Total</th></tr></thead><tbody>
+    ${nombres.map(g => `<tr><td>${esc(g)}</td>${sems.map(x => `<td>${celda(g, x.semana)}</td>`).join('')}<td class="tot ${totAv(g) < 0 ? 'neg' : ''}">${totAv(g) > 0 ? '+' : ''}${f1(totAv(g))}</td></tr>`).join('')}</tbody></table></div>`;
+  const fin = nombres.map(g => {
+    const fs = grupos[g].filter(f => f.semana === ULT); if (!fs.length) return '';
+    const eq = c => { const v = fs.map(f => n(f[c])), uno = v.every(x => x === v[0]) ? v[0] : undefined; return uno; };
+    const botones = (c, op, fn) => `<span class="seg">${op.map(o => `<button class="${eq(c) === o ? 'on' : ''}" onclick='${fn}'>${o}</button>`).join('')}</span>`;
+    const eqb = (c) => `<span class="seg">${RUB.map(o => `<button class="${eq(c) === o ? 'on' : ''}" onclick='finEq(${JSON.stringify(g)}, "${c}", ${o})'>${o}</button>`).join('')}</span>`;
+    const ind = (f, c, op) => `<span class="seg">${op.map(o => `<button ${f.asistencia === 'Ausente' ? 'disabled' : ''} class="${n(f[c]) === o ? 'on' : ''}" onclick='finInd(${f.id}, "${c}", ${o})'>${o}</button>`).join('')}</span>`;
+    const tot = f => (n(f.pf_solucion) || 0) + (n(f.pf_costos) || 0) + (n(f.pf_rol) || 0) + (n(f.pf_respuestas) || 0);
+    return `<div class="pfc"><div class="cab"><b class="pix" style="font-size:11px">${esc(g.toUpperCase())}</b>
+      <label>Solución integral (equipo) 0 a 1${eqb('pf_solucion')}</label><label>Costos (equipo) 0 a 1${eqb('pf_costos')}</label></div>
+      ${fs.map(f => `<div class="pfr ${f.asistencia === 'Ausente' ? 'aus' : ''}"><div><b>${esc(f.jugadores?.nombre)}</b><small>${esc(f.jugadores?.alias)}${f.jugadores?.rol_consultora ? ' · ' + esc(f.jugadores.rol_consultora) : ''}${f.asistencia === 'Ausente' ? ' · AUSENTE' : ''}</small></div>
+        <div><span class="l">Juego de rol · exposición (0 a 1)</span>${ind(f, 'pf_rol', RUB)}</div>
+        <div><span class="l">Respuestas a la clienta (0 a 3)</span>${ind(f, 'pf_respuestas', RESP)}</div>
+        <div class="t">${f1(tot(f))} / 6</div></div>`).join('')}</div>`;
+  }).join('');
+  $('#cuerpo').innerHTML = tabla + `<div class="pgbox"><h3 class="pix">PRESENTACIÓN FINAL</h3><p class="help">La nota se guarda en la semana ${ULT} (última de la unidad) aunque se presente la semana siguiente. <b>Equipo:</b> solución integral y costos, igual para todos. <b>Individual:</b> juego de rol (exposición vendedora) y respuestas a la clienta (1 punto por respuesta correcta). Total máximo: 6.</p>${fin}</div>`;
+}
+async function guardar(filas, cambio, ok) {
+  const antes = filas.map(f => Object.fromEntries(Object.keys(cambio).map(k => [k, f[k]])));
+  filas.forEach(f => Object.assign(f, cambio)); pintar(SEMS.filter(x => x.unidad === UN));
+  const { error } = await sb.from('detalle').update(cambio).in('id', filas.map(f => f.id));
+  if (error) { filas.forEach((f, i) => Object.assign(f, antes[i])); pintar(SEMS.filter(x => x.unidad === UN)); toast(/pf_|avance|schema cache/i.test(error.message) ? 'Falta ejecutar los scripts 48 y 49 en Supabase' : 'No se guardó: ' + error.message, true); return; }
+  toast(ok);
+}
+function avance(g, s, v) {
+  const fs = FILAS.filter(f => cons(f) === g && f.semana === s); if (!fs.length) return;
+  const actual = fs.every(f => Number(f.avance || 0) === Number(fs[0].avance || 0)) ? Number(fs[0].avance || 0) : null, nuevo = actual === v ? 0 : v;
+  guardar(fs, { avance: nuevo }, `${g} · S${s}: avance ${nuevo > 0 ? '+' : ''}${nuevo}`);
+}
+function finEq(g, c, v) {
+  const fs = FILAS.filter(f => cons(f) === g && f.semana === ULT); if (!fs.length) return;
+  const igual = fs.every(f => n(f[c]) === v), nuevo = igual ? null : v;
+  guardar(fs, { [c]: nuevo }, `${g}: ${c === 'pf_solucion' ? 'solución integral' : 'costos'} = ${nuevo === null ? 'sin nota' : nuevo}`);
+}
+function finInd(id, c, v) {
+  const f = FILAS.find(x => x.id === id), nuevo = n(f[c]) === v ? null : v;
+  guardar([f], { [c]: nuevo }, `${f.jugadores?.alias}: ${c === 'pf_rol' ? 'juego de rol' : 'respuestas'} = ${nuevo === null ? 'sin nota' : nuevo}`);
+}
+iniciar();
+</script>
+</body>
+</html>
