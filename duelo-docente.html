@@ -49,6 +49,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/config.js?v=202612061400"></script>
 <script src="assets/comun.js?v=202612061400"></script>
+<script src="assets/modulos.js?v=202612061900"></script>
 <script>
 const FORMA = ['▲', '◆', '●', '■'], LET = ['A', 'B', 'C', 'D'];
 let DU = [], ESC = null, ST = null, TP = null, CLAVE = '', FIN_AT = 0, RAF = null, BUSY = false;
@@ -162,7 +163,7 @@ function animar() {
   const paso = () => { const r = Math.max(0, FIN_AT - performance.now()); t.style.width = (100 * r / seg) + '%'; if (n) n.textContent = Math.ceil(r / 1000); if (document.getElementById('dt')) RAF = requestAnimationFrame(paso); };
   paso();
 }
-iniciar();
+exigirModulo('ModuloDuelos').then(ok => ok && iniciar());
 </script>
 </body>
 </html>

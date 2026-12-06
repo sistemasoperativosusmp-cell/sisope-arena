@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Ajustes</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612061630">
+<link rel="stylesheet" href="assets/app.css?v=202612061900">
 </head>
 <body>
 <header class="top">
@@ -20,6 +20,7 @@
     <button onclick="location.href='equipo.html'" title="Misión 0, armado de consultoras, roles, reportes y strikes">🛡 Equipos</button>
     <button data-s="sSemanas" data-h="semanas">📅 Semanas y temas</button>
     <button data-s="sProy" data-h="proyectos">🎯 Proyectos por unidad</button>
+    <button data-s="sMod" data-h="modulos">🧪 Módulos</button>
     <button data-s="sConfig" data-h="puntajes">⚙ Puntajes y reglas</button>
     <button data-s="sEtq" data-h="etiquetas">🏷 Etiquetas</button>
     <button data-s="sEnl" data-h="enlaces">🔗 Enlaces</button>
@@ -86,6 +87,13 @@
       <div id="undTit" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px"></div></div>
     <div class="altabla"><div class="smr alc"><div>Semana</div><div>Unidad</div><div>Práctica <small style="font-weight:600">(según unidad)</small></div><div>Tema</div><div>Trabajo grupal</div><div>Meta XP</div><div></div></div><div id="semanas"></div></div>
     <button class="btn green" style="margin-top:12px" onclick="agregarSemana()">+ Agregar semana</button>
+  </section>
+
+  <!-- MÓDULOS EXPERIMENTALES -->
+  <section class="card aj hide" id="sMod">
+    <h2 class="pix">MÓDULOS</h2>
+    <p class="help">El sistema está en etapa experimental: aquí activas o desactivas módulos completos. Un módulo <b>apagado</b> desaparece del menú y de la pantalla del alumno, y su página queda bloqueada aunque entren por el enlace directo.</p>
+    <div id="modLista"></div>
   </section>
 
   <!-- PROYECTOS POR UNIDAD -->
@@ -172,9 +180,9 @@
 <datalist id="consList"></datalist>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612061630"></script>
-<script src="assets/comun.js?v=202612061630"></script>
-<script src="assets/proyectos-aj.js?v=202612061630"></script>
+<script src="assets/config.js?v=202612061900"></script>
+<script src="assets/comun.js?v=202612061900"></script>
+<script src="assets/proyectos-aj.js?v=202612061900"></script>
 <script>
 const ROLES = ['Sales Specialist', 'Preventa', 'Arquitecto', 'Implementador / Project Manager'];
 const ALIAS_A = ['Neo', 'Shadow', 'Pixel', 'Root', 'Byte', 'Zero', 'Kernel', 'Code', 'Null', 'Bit', 'Sudo', 'Cyber', 'Quantum', 'Hyper', 'Cloud', 'Packet', 'Docker', 'Nano', 'Turbo', 'Vector'];
@@ -191,7 +199,7 @@ async function iniciar() {
   await cargarSeccion();
   $('#secNom').textContent = SECC ? SECC.nombre.toUpperCase() : 'SIN SECCIÓN'; document.querySelectorAll('.secNom').forEach(e => e.textContent = $('#secNom').textContent);
   await cargarEq();
-  await Promise.all([cargarAl(), cargarCfg(), cargarEtq(), cargarSecc(), cargarEnl(), cargarSemanas(), cargarMem(), cargarPupi(), cargarQm()]); cargarIntentos();
+  await Promise.all([cargarAl(), cargarCfg(), cargarEtq(), cargarSecc(), cargarEnl(), cargarSemanas(), cargarMem(), cargarPupi(), cargarQm(), cargarModulos()]); cargarIntentos();
 }
 
 // ---------- Alumnos ----------
@@ -396,13 +404,26 @@ const GRUPOS = [['Juego del Miedo', ['JMAcierto', 'JMFallo', 'NumVictimas', 'Mos
 async function cargarCfg() {
   const { data, error } = await sb.from('config').select('*'); if (error) { toast('Error: ' + error.message, true); return; }
   const m = Object.fromEntries(data.map(c => [c.clave, c])), usadas = new Set(GRUPOS.flatMap(g => g[1]));
-  const grupos = [...GRUPOS, ['Otros', data.map(c => c.clave).filter(k => !usadas.has(k) && k !== 'KahootTop3' && k !== 'SemanaActual')]];
+  const grupos = [...GRUPOS, ['Otros', data.map(c => c.clave).filter(k => !usadas.has(k) && k !== 'KahootTop3' && k !== 'SemanaActual' && !k.startsWith('Modulo'))]];
   $('#config').innerHTML = grupos.filter(g => g[1].some(k => m[k])).map(([t, ks]) => `<div class="cfgg"><h3>${t}</h3>${ks.filter(k => m[k]).map(k => `<label class="cfg"><span><b>${esc(LBL[k] || m[k].descripcion || k)}</b><small>${k}</small></span>
     ${k === 'MostrarVictimas' ? `<select data-k="${k}"><option ${m[k].valor === 'Si' ? 'selected' : ''}>Si</option><option ${m[k].valor === 'No' ? 'selected' : ''}>No</option></select>` : `<input data-k="${k}" value="${esc(m[k].valor)}" inputmode="decimal">`}</label>`).join('')}</div>`).join('');
   document.querySelectorAll('#config [data-k]').forEach(el => el.onchange = async () => {
     const v = el.value.trim().replace(',', '.'); if (el.tagName === 'INPUT' && (v === '' || isNaN(v))) { toast('Debe ser un número', true); return; }
     const { error } = await sb.from('config').update({ valor: v }).eq('clave', el.dataset.k);
     if (error) { toast('No se guardó: ' + error.message, true); return; } el.classList.add('ok'); setTimeout(() => el.classList.remove('ok'), 900); toast('Guardado');
+  });
+}
+
+// ---------- Módulos experimentales ----------
+const MODS = { ModuloEntrenamiento: ['🏋️ Entrenamiento', 'Memoria Técnica, Pupiletras y el top de entrenamiento (pestaña Entrenamiento del alumno)'], ModuloDuelos: ['⚔️ Duelos', 'Retos 1 contra 1 entre alumnos y el panel de Duelos del docente'] };
+async function cargarModulos() {
+  const { data } = await sb.from('config').select('clave, valor').in('clave', Object.keys(MODS)), v = Object.fromEntries((data || []).map(x => [x.clave, x.valor]));
+  $('#modLista').innerHTML = Object.entries(MODS).map(([k, [t, d]]) => `<label class="cfg" style="cursor:pointer"><span><b>${t}</b><small>${d}</small></span>
+    <span class="modsw"><input type="checkbox" data-mod="${k}" ${v[k] === 'Si' ? 'checked' : ''}><b>${v[k] === 'Si' ? 'ACTIVADO' : 'DESACTIVADO'}</b></span></label>`).join('');
+  document.querySelectorAll('#modLista [data-mod]').forEach(el => el.onchange = async () => {
+    const on = el.checked, { error } = await sb.from('config').upsert({ clave: el.dataset.mod, valor: on ? 'Si' : 'No', descripcion: 'Módulo experimental: ' + MODS[el.dataset.mod][0] });
+    if (error) { el.checked = !on; toast('No se guardó: ' + error.message, true); return; }
+    el.nextElementSibling.textContent = on ? 'ACTIVADO' : 'DESACTIVADO'; toast(on ? 'Módulo activado' : 'Módulo desactivado');
   });
 }
 

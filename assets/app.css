@@ -986,3 +986,4 @@ body.arena .pie{color:#8fa0bf}
 .pybk .pyvv{flex:0 0 auto;margin-top:0}
 .pybk .pyto{flex:0 0 auto;margin-top:0}
 @media(max-width:560px){.pygrid{grid-template-columns:1fr}.pyc,.pyin{height:360px;min-height:360px}}
+.modsw{display:flex;align-items:center;gap:10px;font-size:13px}.modsw input{width:22px;height:22px;accent-color:#39b54a}

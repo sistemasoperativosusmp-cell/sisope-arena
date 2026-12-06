@@ -102,6 +102,8 @@ function pintarNav() {
   if (typeof pintarSelector === 'function') pintarSelector();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pintarNav); else pintarNav();
+// Duelos apagado → se quita del menú docente
+(async () => { try { if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r)); const { data } = await sb.from('config').select('valor').eq('clave', 'ModuloDuelos').maybeSingle(); if (!data || data.valor !== 'Si') document.querySelectorAll('#nav a[href="duelo-docente.html"]').forEach(a => a.remove()); } catch (e) {} })();
 
 // Roles de la consultora (deben coincidir con los pesos de las preguntas en eq_preguntas)
 const ROLES_EQUIPO = ['Sales Specialist', 'Preventa', 'Arquitecto', 'Implementador / Project Manager'];

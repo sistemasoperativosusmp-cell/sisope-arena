@@ -43,6 +43,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/config.js?v=202612061400"></script>
 <script src="assets/comun.js?v=202612061400"></script>
+<script src="assets/modulos.js?v=202612061900"></script>
 <script>
 const FORMA = ['▲', '◆', '●', '■'], LET = ['A', 'B', 'C', 'D'];
 let VISTA = 'home', LISTA = [], LIVE = null, ST = null, CLAVE = '', FUERA = 0, ENVIANDO = false, FIN_AT = 0, SEG = 25, TH = null, TP = null, RAF = null;
@@ -180,7 +181,7 @@ async function responder(i) {
 }
 // Si sale de la pantalla durante una ronda, queda registrado
 document.addEventListener('visibilitychange', () => { if (document.hidden && ST?.fase === 'respondiendo') FUERA++; });
-iniciar();
+exigirModulo('ModuloDuelos').then(ok => ok && iniciar());
 </script>
 </body>
 </html>

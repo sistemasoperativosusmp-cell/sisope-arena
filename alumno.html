@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612061800">
+<link rel="stylesheet" href="assets/app.css?v=202612061900">
 <style>
 .entr{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;background:#0f1733;border:2px solid #2a3766;border-radius:14px;padding:14px;transition:border-color .15s,transform .15s}
 .entr:hover{border-color:var(--gold);transform:translateY(-2px)}
@@ -26,7 +26,7 @@ body.observador .who .cambiar{display:none}
 <body class="arena">
 <header class="top atop">
   <div class="pix">SISOPE ARENA</div>
-  <nav class="anav"><a href="#ranking" data-v="ranking">Ranking</a><a href="#perfil" data-v="perfil">Mi perfil</a><a href="#equipo" data-v="equipo">Equipo</a><a href="#puntajes" data-v="puntajes">Mis puntajes</a><a href="#entrenamiento" data-v="entrenamiento">Entrenamiento</a></nav>
+  <nav class="anav"><a href="#ranking" data-v="ranking">Ranking</a><a href="#perfil" data-v="perfil">Mi perfil</a><a href="#equipo" data-v="equipo">Equipo</a><a href="#puntajes" data-v="puntajes">Mis puntajes</a><a href="#entrenamiento" data-v="entrenamiento" id="navEntr">Entrenamiento</a></nav>
   <div class="who"><a href="reset.html" class="cambiar">🔑 Contraseña</a><span class="live"><i></i><span id="vivo">EN VIVO</span></span><span id="quien"></span><button class="btn ghost" onclick="salir()">Salir</button></div>
 </header>
 <main class="amain">
@@ -124,10 +124,10 @@ body.observador .who .cambiar{display:none}
 <div class="tip hide" id="tip"></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612061630"></script>
+<script src="assets/config.js?v=202612061900"></script>
 <script src="assets/insignias.js?v=202612061630"></script>
-<script src="assets/comun.js?v=202612061630"></script>
-<script src="assets/proyectos-al.js?v=202612061740"></script>
+<script src="assets/comun.js?v=202612061900"></script>
+<script src="assets/proyectos-al.js?v=202612061900"></script>
 <script>
 let EQ = [], ENL = [], INSR = {}, EQST = null;
 // Insignias visibles en el ranking: solo las que NO dependen de notas (las de nota se ven únicamente en el perfil propio)
@@ -142,6 +142,7 @@ const soloLectura = () => { if (OBS) { toast('👀 Modo observador: solo lectura
 const log = (tipo, detalle) => { if (OBS) return; try { sb.rpc('registrar_actividad', { p_tipo: tipo, p_detalle: detalle ?? null }).then(() => {}, () => {}); } catch (e) {} };
 const GANADAS = new Set();
 let MED = [], SEMACT = 1, CONS = [], SK = null, YO = null, R = [], NOTAS = null, DET = [], SEMS = {}, CFG = {}, FILTRO = 'Todas';
+const modOn = k => String(CFG[k] || '').trim() === 'Si';   // módulos experimentales: apagados salvo que el docente los active en Ajustes
 const labTope = d => { const u = String(d.unidad || '').replace(/UNIDAD/i, '').trim() || 'II', v = CFG['LabTope' + u]; return v === undefined || v === null || v === '' ? (u === 'I' ? 2 : 3) : Number(v); };
 const n = v => Number(v || 0), f1 = v => String(Math.round(v * 100) / 100), sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + f1(Math.abs(v));
 const PRACS = ['Practica 1', 'Practica 2', 'Practica 3', 'Practica 4'];
@@ -171,6 +172,8 @@ async function iniciar() {
 }
 function mostrar() {
   let v = (location.hash || '#ranking').slice(1); if (v === 'enlaces') v = 'entrenamiento';
+  if (v === 'entrenamiento' && !modOn('ModuloEntrenamiento')) v = 'ranking';
+  const ne = document.getElementById('navEntr'); if (ne) ne.style.display = modOn('ModuloEntrenamiento') ? '' : 'none';
   if (v === 'entrenamiento') cargarMemTop();
   if (v === 'equipo') cargarEqProg();
   document.querySelectorAll('.vista').forEach(s => s.classList.toggle('hide', s.id !== 'v-' + v));
@@ -412,7 +415,7 @@ async function pintarKahoot() {
 }
 setInterval(() => { if (!document.hidden) pintarKahoot(); }, 10000);
 async function pintarDuelos() {
-  const el = $('#duelos'); if (!el) return; if (!YO || OBS) { el.innerHTML = ''; return; }
+  const el = $('#duelos'); if (!el) return; if (!YO || OBS || !modOn('ModuloDuelos')) { el.innerHTML = ''; return; }
   const { data, error } = await sb.rpc('mis_duelos'); if (error) { el.innerHTML = ''; return; }
   const L = data || [], vivo = L.find(x => x.estado === 'en_curso'), ret = L.find(x => x.estado === 'programado' && !x.soy_retador), mio = L.find(x => x.estado === 'programado' && x.soy_retador);
   const caja = (ico, tit, desc, go, rojo) => `<a class="entr" href="duelo.html" style="margin-bottom:16px;${rojo ? 'border-color:var(--red)' : ''}"><span class="eico">${ico}</span><span class="etx"><b>${tit}</b><span>${desc}</span></span><span class="ego pix">${go}</span></a>`;
