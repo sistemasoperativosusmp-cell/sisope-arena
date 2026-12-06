@@ -941,17 +941,34 @@ body.arena .pie{color:#8fa0bf}
 .purow b{min-width:130px}.purow select{padding:5px;border-radius:8px;border:1.5px solid var(--line)}
 @media(max-width:760px){.puop{grid-template-columns:1fr}.puop.head{display:none}}
 
-/* Alumno · elegir tema del proyecto */
+/* Alumno · proyecto por unidad */
+.pybtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.pyb{border:2px solid var(--uc);background:transparent;color:var(--uc);font-weight:800;border-radius:12px;padding:10px 14px;cursor:pointer;font-size:14px}
+.pyb i{font-style:normal;background:#ffd23f;color:#2b2100;border-radius:999px;padding:1px 7px;font-size:11px;margin-left:4px}
+.pyb.on{background:var(--uc);color:#fff}
+.pyb.u1{--uc:#a56bff}.pyb.u2{--uc:#3ddc66}.pyb.u3{--uc:#ffd23f}.pyb.u3.on{color:#2b2100}.pyb.u4{--uc:#4a9dff}
+.pyhint{color:#9fb0e0;font-size:13px;margin:0}
+.pyq{font-weight:800;font-size:16px;margin-bottom:8px}
 .pyr{margin-bottom:18px}
-.pyh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}.pyh span{color:#9fb0e0;font-weight:800;font-size:13px}
+.pyh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:16px}.pyh span{color:#9fb0e0;font-weight:800;font-size:13px}
 .pyav{padding:10px 12px;border-radius:10px;background:#16204a;border:1px solid #2a3766;margin-bottom:10px;font-weight:700;font-size:14px}
 .pyav.go{background:#2b2a07;border-color:#ffd23f;color:#ffe680}.pyav.ok{background:#0e2b14;border-color:#3ddc66;color:#9dffb4}
 .pyord{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .pyord span{background:#16204a;border:1px solid #2a3766;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800}
 .pyord span i{font-style:normal;color:#9fb0e0;margin-right:3px}.pyord span.turno{background:#ffd23f;color:#2b2100;border-color:#ffd23f}.pyord span.yo{outline:2px solid #39ff14}
-.pygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
-.pyc{background:#101a3d;border:1px solid #2a3766;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
-.pyt{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.pyt b{overflow-wrap:anywhere}.pys{color:#ffd23f;letter-spacing:1px;white-space:nowrap}
-.pyn{color:#9fb0e0;font-weight:800}.pyc p{margin:0;font-size:13px;color:#cdd7f5;flex:1}
-.pyc.tomado{opacity:.55;filter:grayscale(.6)}.pyc.mio{opacity:1;filter:none;border-color:#3ddc66}
-.pyto{font-weight:800;font-size:13px;color:#9fb0e0}.pyc.mio .pyto{color:#9dffb4}
+.pygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.pyc{perspective:900px;min-height:220px;cursor:pointer}
+.pyin{position:relative;width:100%;height:100%;min-height:220px;transition:transform .55s;transform-style:preserve-3d}
+.pyc.vuelta .pyin{transform:rotateY(180deg)}
+.pyf{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#101a3d;border:1px solid #2a3766;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;overflow:auto;box-sizing:border-box}
+.pybk{transform:rotateY(180deg);background:#16204a;border-color:#4a9dff}
+.pyt b{overflow-wrap:anywhere;font-size:16px}.pys{color:#ffd23f;letter-spacing:1px}.pys small{color:#9fb0e0;font-weight:800;letter-spacing:0;margin-left:4px}
+.pyd2{margin:0;font-size:13px;color:#cdd7f5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pydet{margin:0;font-size:14px;color:#e4eafc;flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
+.pyf .abtn{margin-top:auto}.pyvv{font-size:11px;color:#7f90c4;margin-top:auto;text-align:center}.pyf .abtn+.pyvv{margin-top:0}
+.pyc.tomado .pyf{opacity:.6;filter:grayscale(.6)}.pyc.mio .pyf{opacity:1;filter:none;border-color:#3ddc66}
+.pyto{font-weight:800;font-size:13px;color:#9fb0e0;margin-top:auto}.pyc.mio .pyto{color:#9dffb4}
+.pymodal{position:fixed;inset:0;background:#000a;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+.pybox{background:#18224a;border:2px solid #39ff14;border-radius:16px;padding:20px;max-width:380px;width:100%}
+.pybox h3{margin:0 0 8px}.pyn2{font-weight:800;font-size:18px;margin-bottom:8px}.pyn2 span{display:block;color:#ffd23f;font-size:14px}
+.pyacc{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
