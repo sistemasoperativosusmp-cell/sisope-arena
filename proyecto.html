@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Proyecto grupal</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612061400">
+<link rel="stylesheet" href="assets/app.css?v=202612061440">
 <style>
 .pg-und{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
 .pg-und button{border:2px solid var(--uc);background:#fff;color:var(--uc);font-weight:800;border-radius:12px;padding:9px 16px;cursor:pointer;font-size:14px}
@@ -18,6 +18,8 @@
 .avt th,.avt td{padding:7px 8px;border-bottom:1px solid #e6eaf5;text-align:center;font-size:13px}
 .avt th:first-child,.avt td:first-child{text-align:left;font-weight:800}
 .avt th small{display:block;color:#6b7794;font-weight:700}
+.avt th.hoy,.avt td.hoy{background:#efe7fd}.avt th.hoy{color:#5a2db8;border-bottom:3px solid #7b3fe4}.avt th.fut{opacity:.5}
+.pgcons{margin:0 0 12px}
 .avt td.tot{font-weight:800}
 .avt td.tot.neg{color:#d0283b}
 .avt .seg button{padding:5px 8px;font-size:12px}
@@ -56,7 +58,7 @@ const UNID = [['UNIDAD I', 'I', 1], ['UNIDAD II', 'II', 2], ['UNIDAD III', 'III'
 const AVS = [-1, 0, 0.5, 1], RUB = [0, 0.5, 1], RESK = [['pf_r_tecnico', 'Skill técnico'], ['pf_r_analisis', 'Análisis crítico'], ['pf_r_investigo', 'Investigó más']];
 const n = v => v === null || v === undefined ? null : Number(v), f1 = x => String(Math.round(x * 10) / 10);
 const falta = m => /pf_r_/.test(m) ? 'script 50' : /pf_/.test(m) ? 'script 49' : /avance/.test(m) ? 'script 48' : /schema cache/i.test(m) ? 'scripts 48, 49 y 50' : null;
-let UN = 'UNIDAD I', SEMS = [], FILAS = [], ULT = null;
+let UN = 'UNIDAD I', SEMS = [], FILAS = [], ULT = null, CF = '';
 
 async function iniciar() {
   const ses = await sesionORedirigir(); if (!ses) return;
@@ -68,6 +70,7 @@ async function iniciar() {
   UN = SEMS.find(x => x.semana === (SECC.semana_actual || 1))?.unidad || 'UNIDAD I';
   await cargar();
 }
+function filtrarC(g) { CF = g; pintar(SEMS.filter(x => x.unidad === UN)); }
 async function elegirU(u) { UN = u; await cargar(); }
 async function cargar() {
   $('#und').innerHTML = UNID.map(([u, r, k]) => `<button class="u${k} ${u === UN ? 'on' : ''}" onclick="elegirU('${u}')">Unidad ${r}</button>`).join('');
@@ -83,17 +86,20 @@ async function cargar() {
 const cons = f => f.jugadores?.consultora || 'SIN CONSULTORA';
 function pintar(sems) {
   const grupos = {}; FILAS.forEach(f => (grupos[cons(f)] = grupos[cons(f)] || []).push(f));
-  const nombres = Object.keys(grupos).sort(), abiertas = new Set(FILAS.map(f => f.semana));
+  const todas = Object.keys(grupos).sort(); if (CF && !todas.includes(CF)) CF = '';
+  const nombres = todas.filter(g => !CF || g === CF), ACTS = SECC.semana_actual || 1, abiertas = new Set(FILAS.map(f => f.semana));
   if (!nombres.length) { $('#cuerpo').innerHTML = '<div class="empty">Aún no hay alumnos con semanas iniciadas en esta unidad.</div>'; return; }
   const celda = (g, s) => {
-    if (!abiertas.has(s)) return '<span style="color:#9aa3bd">—</span>';
+    if (!abiertas.has(s) || s > ACTS) return '<span style="color:#9aa3bd" title="Aún no llega esta semana">—</span>';
     const fs = grupos[g].filter(f => f.semana === s), v = fs.map(f => Number(f.avance || 0)), uno = v.length && v.every(x => x === v[0]) ? v[0] : null;
     return `<span class="seg">${AVS.map(a => `<button class="${uno === a ? 'on' : ''} ${a < 0 ? 'neg' : ''}" onclick='avance(${JSON.stringify(g)}, ${s}, ${a})'>${a > 0 ? '+' + a : a}</button>`).join('')}</span>`;
   };
   const totAv = g => { const ps = new Map(); grupos[g].forEach(f => { if (!ps.has(f.semana)) ps.set(f.semana, Number(f.avance || 0)); }); return [...ps.values()].reduce((a, b) => a + b, 0); };
-  const tabla = `<div class="pgbox"><h3 class="pix">AVANCES SEMANALES</h3><p class="help">Puntaje general de cada consultora por semana (−1, 0, 0.5 o 1). Aplica a todos los integrantes. Toca otra vez el valor marcado para quitarlo.</p>
-    <table class="avt"><thead><tr><th>Consultora</th>${sems.map(x => `<th>S${x.semana}<small>${esc(x.tema || '')}</small></th>`).join('')}<th>Total</th></tr></thead><tbody>
-    ${nombres.map(g => `<tr><td>${esc(g)}</td>${sems.map(x => `<td>${celda(g, x.semana)}</td>`).join('')}<td class="tot ${totAv(g) < 0 ? 'neg' : ''}">${totAv(g) > 0 ? '+' : ''}${f1(totAv(g))}</td></tr>`).join('')}</tbody></table></div>`;
+  const chips = `<div class="consf pgcons"><span class="lbl">👥 Consultora:</span>` + ['', ...todas].map(g => `<button class="${g === CF ? 'on' : ''}" onclick='filtrarC(${JSON.stringify(g)})'>${g ? esc(g) : 'Todas'}${g ? ` <small>${grupos[g].filter(f => f.semana === ULT).length}</small>` : ''}</button>`).join('') + `</div>`;
+  const enUn = sems.some(x => x.semana === ACTS), hoy = sems.find(x => x.semana === ACTS);
+  const tabla = `${chips}<div class="pgbox"><h3 class="pix">AVANCE DE LA SEMANA ${ACTS}${enUn ? '' : ' (otra unidad)'}</h3><p class="help">${enUn ? `Estamos en la <b>semana ${ACTS}</b>${hoy?.tema ? ' · ' + esc(hoy.tema) : ''}: la columna resaltada es la que se califica ahora. ` : `La semana ${ACTS} no pertenece a esta unidad. `}Puntaje general de cada consultora por semana (−1, 0, 0.5 o 1), igual para todos los integrantes. Las semanas que aún no llegan quedan bloqueadas. Toca otra vez el valor marcado para quitarlo.</p>
+    <table class="avt"><thead><tr><th>Consultora</th>${sems.map(x => `<th class="${x.semana === ACTS ? 'hoy' : ''} ${x.semana > ACTS ? 'fut' : ''}">Avance S${x.semana}${x.semana === ACTS ? ' · ahora' : ''}<small>${esc(x.tema || '')}</small></th>`).join('')}<th>Total</th></tr></thead><tbody>
+    ${nombres.map(g => `<tr><td>${esc(g)}</td>${sems.map(x => `<td class="${x.semana === ACTS ? 'hoy' : ''}">${celda(g, x.semana)}</td>`).join('')}<td class="tot ${totAv(g) < 0 ? 'neg' : ''}">${totAv(g) > 0 ? '+' : ''}${f1(totAv(g))}</td></tr>`).join('')}</tbody></table></div>`;
   const fin = nombres.map(g => {
     const fs = grupos[g].filter(f => f.semana === ULT); if (!fs.length) return '';
     const eq = c => { const v = fs.map(f => n(f[c])), uno = v.every(x => x === v[0]) ? v[0] : undefined; return uno; };
