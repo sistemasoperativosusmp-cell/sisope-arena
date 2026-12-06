@@ -23,7 +23,7 @@ function pyPintar() {
   }).join('')}</div>${PY_UND ? PROY.filter(r => r.unidad === PY_UND).sort((a, b) => a.semana - b.semana).map(pyRonda).join('') : '<p class="pyhint">Toca el botón de tu unidad para elegir el tema del proyecto de tu consultora.</p>'}`;
 }
 function pyAbrir(u) { PY_UND = PY_UND === u ? null : u; pyPintar(); }
-function pyVoltear(rid, oid) { const k = rid + '_' + oid; PY_FLIP.has(k) ? PY_FLIP.delete(k) : PY_FLIP.add(k); pyPintar(); }
+function pyVoltear(el, rid, oid) { const k = rid + '_' + oid; PY_FLIP.has(k) ? PY_FLIP.delete(k) : PY_FLIP.add(k); el.classList.toggle('vuelta', PY_FLIP.has(k)); }
 function pyRonda(r) {
   const mi = r.mi_consultora, miEl = r.orden.find(x => x.consultora === mi && x.eleccion_id), abierta = r.estado === 'abierta';
   const puede = abierta && !OBS && mi && !miEl && (r.modo === 'velocidad' || r.turno === mi);
@@ -40,8 +40,8 @@ function pyRonda(r) {
     <div class="pygrid">${r.opciones.map(o => {
       const tom = o.tomada_por, mio = tom && tom === mi, vuelta = PY_FLIP.has(r.ronda_id + '_' + o.id);
       const marcar = tom ? `<div class="pyto">${mio ? '✅ Es el de tu consultora' : '🔒 Tomado por ' + esc(tom)}</div>` : puede ? `<button class="abtn" onclick="event.stopPropagation();pyMarcar(${r.ronda_id}, ${o.id})">☑ MARCAR ESTE TEMA</button>` : '';
-      return `<div class="pyc ${vuelta ? 'vuelta' : ''} ${tom ? 'tomado' : ''} ${mio ? 'mio' : ''}" onclick="pyVoltear(${r.ronda_id}, ${o.id})"><div class="pyin">
-        <div class="pyf pyfr"><div class="pyt"><b>${esc(o.nombre)}</b></div><div class="pys">${pyStars(o.dificultad)} <small>${pyNiv(o.dificultad)}</small></div><p class="pyd2">${esc(o.descripcion || 'Sin descripción')}</p>${marcar}<em class="pyvv">Toca para ver el detalle ↻</em></div>
+      return `<div class="pyc ${vuelta ? 'vuelta' : ''} ${tom ? 'tomado' : ''} ${mio ? 'mio' : ''}" onclick="pyVoltear(this, ${r.ronda_id}, ${o.id})"><div class="pyin">
+        <div class="pyf pyfr"><div class="pyt"><b>${esc(o.nombre)}</b></div><div class="pys">${pyStars(o.dificultad)} <small>${pyNiv(o.dificultad)}</small></div>${tom ? `<div class="pyto">${mio ? '✅ Es el de tu consultora' : '🔒 Tomado por ' + esc(tom)}</div>` : ''}<em class="pyvv">Toca para girar la tarjeta ↻</em></div>
         <div class="pyf pybk"><div class="pyt"><b>${esc(o.nombre)}</b></div><div class="pys">${pyStars(o.dificultad)} <small>${pyNiv(o.dificultad)}</small></div><p class="pydet">${esc(o.descripcion || 'Sin descripción')}</p>${marcar}<em class="pyvv">Toca para volver ↻</em></div></div></div>`;
     }).join('')}</div></div>`;
 }

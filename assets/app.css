@@ -972,3 +972,5 @@ body.arena .pie{color:#8fa0bf}
 .pybox{background:#18224a;border:2px solid #39ff14;border-radius:16px;padding:20px;max-width:380px;width:100%}
 .pybox h3{margin:0 0 8px}.pyn2{font-weight:800;font-size:18px;margin-bottom:8px}.pyn2 span{display:block;color:#ffd23f;font-size:14px}
 .pyacc{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+.pyfr{justify-content:center;text-align:center;align-items:center}.pyfr .pyto{margin-top:6px}.pyfr .pyvv{margin-top:8px}
+.pyc,.pyin{min-height:170px}
