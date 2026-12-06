@@ -55,6 +55,7 @@
 const UNID = [['UNIDAD I', 'I', 1], ['UNIDAD II', 'II', 2], ['UNIDAD III', 'III', 3], ['UNIDAD IV', 'IV', 4]];
 const AVS = [-1, 0, 0.5, 1], RUB = [0, 0.5, 1], RESK = [['pf_r_tecnico', 'Skill técnico'], ['pf_r_analisis', 'Análisis crítico'], ['pf_r_investigo', 'Investigó más']];
 const n = v => v === null || v === undefined ? null : Number(v), f1 = x => String(Math.round(x * 10) / 10);
+const falta = m => /pf_r_/.test(m) ? 'script 50' : /pf_/.test(m) ? 'script 49' : /avance/.test(m) ? 'script 48' : /schema cache/i.test(m) ? 'scripts 48, 49 y 50' : null;
 let UN = 'UNIDAD I', SEMS = [], FILAS = [], ULT = null;
 
 async function iniciar() {
@@ -74,7 +75,7 @@ async function cargar() {
   $('#cuerpo').style.setProperty('--uc', ['', '#7b3fe4', '#1f9d3a', '#c99500', '#2d6ee0'][k]);
   if (!sems.length) { $('#cuerpo').innerHTML = '<div class="empty">Esta unidad aún no tiene semanas en el plan (Ajustes → Semanas y temas).</div>'; return; }
   const { data, error } = await sb.from('detalle').select('id, jugador_id, semana, asistencia, avance, pf_solucion, pf_costos, pf_rol, pf_respuestas, pf_r_tecnico, pf_r_analisis, pf_r_investigo, jugadores!inner(nombre, alias, consultora, rol_consultora, seccion_id)').in('semana', sems.map(x => x.semana)).eq('jugadores.seccion_id', SECC.id);
-  if (error) { $('#cuerpo').innerHTML = `<div class="empty">${/pf_|avance|schema cache/i.test(error.message) ? 'Falta ejecutar los scripts 48 y 49 en Supabase.' : esc(error.message)}</div>`; return; }
+  if (error) { $('#cuerpo').innerHTML = `<div class="empty">${falta(error.message) ? `Falta ejecutar el ${falta(error.message)} en Supabase (SQL Editor).` : esc(error.message)}</div>`; return; }
   FILAS = (data || []).sort((a, b) => (a.jugadores?.nombre || '').localeCompare(b.jugadores?.nombre || ''));
   const conFilas = new Set(FILAS.map(f => f.semana)), ultima = [...sems].reverse().find(x => conFilas.has(x.semana)) || sems[sems.length - 1];
   ULT = ultima.semana; pintar(sems);
@@ -114,7 +115,7 @@ async function guardar(filas, cambio, ok) {
   const antes = filas.map(f => Object.fromEntries(Object.keys(cambio).map(k => [k, f[k]])));
   filas.forEach(f => Object.assign(f, cambio)); pintar(SEMS.filter(x => x.unidad === UN));
   const { error } = await sb.from('detalle').update(cambio).in('id', filas.map(f => f.id));
-  if (error) { filas.forEach((f, i) => Object.assign(f, antes[i])); pintar(SEMS.filter(x => x.unidad === UN)); toast(/pf_|avance|schema cache/i.test(error.message) ? 'Falta ejecutar los scripts 48 y 49 en Supabase' : 'No se guardó: ' + error.message, true); return; }
+  if (error) { filas.forEach((f, i) => Object.assign(f, antes[i])); pintar(SEMS.filter(x => x.unidad === UN)); toast(falta(error.message) ? `Falta ejecutar el ${falta(error.message)} en Supabase` : 'No se guardó: ' + error.message, true); return; }
   toast(ok);
 }
 function avance(g, s, v) {
