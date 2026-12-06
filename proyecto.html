@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Proyecto grupal</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612061500">
+<link rel="stylesheet" href="assets/app.css?v=202612061530">
 <style>
 .pg-und{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
 .pg-und button{border:2px solid var(--uc);background:#fff;color:var(--uc);font-weight:800;border-radius:12px;padding:9px 16px;cursor:pointer;font-size:14px}
@@ -20,6 +20,8 @@
 .avt th small{display:block;color:#6b7794;font-weight:700}
 .avt th.hoy,.avt td.hoy{background:#efe7fd}.avt th.hoy{color:#5a2db8;border-bottom:3px solid #7b3fe4}.avt th.fut{opacity:.5}
 .pgcons{margin:0 0 12px}
+.avt .seg.tipo{margin-top:6px}.avt .seg.tipo button{padding:3px 7px;font-size:11px}
+.fsw{display:flex;flex-direction:column;gap:2px;margin-top:5px}
 .fchk{display:flex;align-items:center;gap:4px;justify-content:center;font-size:11px;font-weight:800;color:#6b7794;margin-top:5px;cursor:pointer}.fchk.on{color:#5a2db8}
 .fsc{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:5px;font-size:11px;font-weight:800;color:#44506f}
 .avt td.tot{font-weight:800}
@@ -91,6 +93,7 @@ function pintar(sems) {
   const todas = Object.keys(grupos).sort(); if (CF && !todas.includes(CF)) CF = '';
   const nombres = todas.filter(g => !CF || g === CF), ACTS = SECC.semana_actual || 1, abiertas = new Set(FILAS.map(f => f.semana));
   if (!nombres.length) { $('#cuerpo').innerHTML = '<div class="empty">Aún no hay alumnos con semanas iniciadas en esta unidad.</div>'; return; }
+  const esFinal = s => FILAS.some(f => f.semana === s && f.pf_final);
   const FINW = g => (grupos[g].find(f => f.pf_final) || {}).semana || null;
   const celda = (g, s) => {
     if (!abiertas.has(s) || s > ACTS) return '<span style="color:#9aa3bd" title="Aún no llega esta semana">—</span>';
@@ -98,14 +101,13 @@ function pintar(sems) {
     const esF = fs.length && fs.every(f => f.pf_final), gj = JSON.stringify(g);
     const eq = c => { const x = fs.map(f => n(f[c])); return x.every(y => y === x[0]) ? x[0] : undefined; };
     const eqb = (c, t) => `<label class="fsc"><span>${t}</span><span class="seg">${RUB.map(o => `<button class="${eq(c) === o ? 'on' : ''}" onclick='finEq(${gj}, "${c}", ${o})'>${o}</button>`).join('')}</span></label>`;
-    return `<span class="seg">${AVS.map(a => `<button class="${uno === a ? 'on' : ''} ${a < 0 ? 'neg' : ''}" onclick='avance(${gj}, ${s}, ${a})'>${a > 0 ? '+' + a : a}</button>`).join('')}</span>
-      <label class="fchk ${esF ? 'on' : ''}" title="Marca esta semana si aquí la consultora cierra y entrega el proyecto final"><input type="checkbox" ${esF ? 'checked' : ''} onchange='marcarFinal(${gj}, ${s}, this.checked)'> 🏁 Entrega final</label>${esF ? eqb('pf_solucion', 'Solución integral') + eqb('pf_costos', 'Costos') : ''}`;
+    return `<span class="seg">${AVS.map(a => `<button class="${uno === a ? 'on' : ''} ${a < 0 ? 'neg' : ''}" onclick='avance(${gj}, ${s}, ${a})'>${a > 0 ? '+' + a : a}</button>`).join('')}</span>${esF ? `<div class="fsw">${eqb('pf_solucion', 'Solución integral')}${eqb('pf_costos', 'Costos')}</div>` : ''}`;
   };
   const totAv = g => { const ps = new Map(); grupos[g].forEach(f => { if (!ps.has(f.semana)) ps.set(f.semana, Number(f.avance || 0)); }); return [...ps.values()].reduce((a, b) => a + b, 0); };
   const chips = `<div class="consf pgcons"><span class="lbl">👥 Consultora:</span>` + ['', ...todas].map(g => `<button class="${g === CF ? 'on' : ''}" onclick='filtrarC(${JSON.stringify(g)})'>${g ? esc(g) : 'Todas'}</button>`).join('') + `</div>`;
   const enUn = sems.some(x => x.semana === ACTS), hoy = sems.find(x => x.semana === ACTS);
   const tabla = `${chips}<div class="pgbox"><h3 class="pix">AVANCE DE LA SEMANA ${ACTS}${enUn ? '' : ' (otra unidad)'}</h3><p class="help">${enUn ? `Estamos en la <b>semana ${ACTS}</b>${hoy?.tema ? ' · ' + esc(hoy.tema) : ''}: la columna resaltada es la que se califica ahora. ` : `La semana ${ACTS} no pertenece a esta unidad. `}Puntaje general de cada consultora por semana (−1, 0, 0.5 o 1), igual para todos los integrantes. Las semanas que aún no llegan quedan bloqueadas. Toca otra vez el valor marcado para quitarlo.</p>
-    <table class="avt"><thead><tr><th>Consultora</th>${sems.map(x => `<th class="${x.semana === ACTS ? 'hoy' : ''} ${x.semana > ACTS ? 'fut' : ''}">Avance S${x.semana}${x.semana === ACTS ? ' · ahora' : ''}<small>${esc(x.tema || '')}</small></th>`).join('')}<th>Total</th></tr></thead><tbody>
+    <table class="avt"><thead><tr><th>Consultora</th>${sems.map(x => `<th class="${x.semana === ACTS ? 'hoy' : ''} ${x.semana > ACTS ? 'fut' : ''}">${esFinal(x.semana) ? '🏁 Entrega final' : 'Avance'} S${x.semana}${x.semana === ACTS ? ' · ahora' : ''}<small>${esc(x.tema || '')}</small>${abiertas.has(x.semana) && x.semana <= ACTS ? `<span class="seg tipo"><button class="${esFinal(x.semana) ? '' : 'on'}" onclick="marcarSemana(${x.semana}, false)">Avance</button><button class="${esFinal(x.semana) ? 'on' : ''}" onclick="marcarSemana(${x.semana}, true)" title="En esta semana las consultoras cierran y entregan el proyecto final">🏁 Entrega final</button></span>` : ''}</th>`).join('')}<th>Total</th></tr></thead><tbody>
     ${nombres.map(g => `<tr><td>${esc(g)}</td>${sems.map(x => `<td class="${x.semana === ACTS ? 'hoy' : ''}">${celda(g, x.semana)}</td>`).join('')}<td class="tot ${totAv(g) < 0 ? 'neg' : ''}">${totAv(g) > 0 ? '+' : ''}${f1(totAv(g))}</td></tr>`).join('')}</tbody></table></div>`;
   const sinFinal = nombres.filter(g => !FINW(g));
   const fin = nombres.map(g => {
@@ -121,8 +123,8 @@ function pintar(sems) {
         ${n(f.pf_respuestas) ? `<div class="old" title="Nota de antes, cuando era un solo puntaje de 0 a 3">Antes: ${f1(n(f.pf_respuestas))} <button onclick="finInd(${f.id}, 'pf_respuestas', ${n(f.pf_respuestas)})">✕</button></div>` : ''}
         <div class="t">${f1(tot(f))} / 6</div></div>`).join('')}</div>`;
   }).join('');
-  const aviso = sinFinal.length ? `<p class="help" style="margin-top:10px">Aún sin entrega final marcada: <b>${sinFinal.map(esc).join(', ')}</b>. Marca 🏁 Entrega final en la semana en que la entreguen (tabla de arriba).</p>` : '';
-  $('#cuerpo').innerHTML = tabla + `<div class="pgbox"><h3 class="pix">PRESENTACIÓN FINAL</h3><p class="help">Se califica en la semana que marques con 🏁 Entrega final (la nota suma a esta unidad aunque la presenten después). <b>Equipo</b> (solución integral y costos, igual para todos): se califica en esa misma semana, arriba. <b>Individual:</b> juego de rol (exposición vendedora) y respuestas a la clienta, calificadas por habilidad: skill técnico, análisis crítico e investigó más (0, 0.5 o 1 cada una, máximo 3). Total máximo: 6.</p>${fin}${aviso}</div>`;
+  const aviso = sinFinal.length ? `<p class="help" style="margin-top:10px">Aún sin entrega final marcada: <b>${sinFinal.map(esc).join(', ')}</b>. Elige 🏁 Entrega final en el encabezado de la semana en que entregan (tabla de arriba).</p>` : '';
+  $('#cuerpo').innerHTML = tabla + `<div class="pgbox"><h3 class="pix">PRESENTACIÓN FINAL</h3><p class="help">Se califica en la semana que marques con 🏁 Entrega final en el encabezado (la nota suma a esta unidad aunque la presenten después). <b>Equipo</b> (solución integral y costos, igual para todos): se califican en esa misma semana, arriba. <b>Individual:</b> juego de rol (exposición vendedora) y respuestas a la clienta, calificadas por habilidad: skill técnico, análisis crítico e investigó más (0, 0.5 o 1 cada una, máximo 3). Total máximo: 6.</p>${fin}${aviso}</div>`;
 }
 async function guardar(filas, cambio, ok) {
   const antes = filas.map(f => Object.fromEntries(Object.keys(cambio).map(k => [k, f[k]])));
@@ -142,20 +144,21 @@ function finEq(g, c, v) {
   guardar(fs, { [c]: nuevo }, `${g}: ${c === 'pf_solucion' ? 'solución integral' : 'costos'} = ${nuevo === null ? 'sin nota' : nuevo}`);
 }
 const PFC = ['pf_solucion', 'pf_costos', 'pf_rol', 'pf_respuestas', 'pf_r_tecnico', 'pf_r_analisis', 'pf_r_investigo'];
-async function marcarFinal(g, s, on) {
-  const todas = FILAS.filter(f => cons(f) === g), dest = todas.filter(f => f.semana === s), prev = todas.filter(f => f.pf_final && f.semana !== s);
+async function marcarSemana(s, on) {
+  const dest = FILAS.filter(f => f.semana === s), prev = FILAS.filter(f => f.pf_final && f.semana !== s);
+  if (on && dest.every(f => f.pf_final)) return; if (!on && !dest.some(f => f.pf_final)) return;
   const nada = Object.fromEntries(PFC.map(c => [c, null]));
   const conNotas = (on ? prev : dest).some(f => PFC.some(c => f[c] !== null && f[c] !== undefined));
-  if (!on && conNotas && !confirm(`Al quitar la entrega final de ${g} se borran sus notas de la presentación final. ¿Seguir?`)) { pintar(SEMS.filter(x => x.unidad === UN)); return; }
-  if (on && prev.length && !confirm(`${g} ya tenía la entrega final en la semana ${prev[0].semana}. Se mueve a la semana ${s} con sus notas. ¿Seguir?`)) { pintar(SEMS.filter(x => x.unidad === UN)); return; }
+  if (!on && conNotas && !confirm(`Al quitar la entrega final de la semana ${s} se borran las notas de la presentación final de todas las consultoras. ¿Seguir?`)) { pintar(SEMS.filter(x => x.unidad === UN)); return; }
+  if (on && prev.length && !confirm(`La entrega final estaba en la semana ${prev[0].semana}. Se mueve a la semana ${s} con sus notas. ¿Seguir?`)) { pintar(SEMS.filter(x => x.unidad === UN)); return; }
   const ops = [];
   if (on) {
     prev.forEach(f => ops.push(sb.from('detalle').update({ pf_final: false, ...nada }).eq('id', f.id)));
     dest.forEach(f => { const q = prev.find(x => x.jugador_id === f.jugador_id), c = q ? Object.fromEntries(PFC.map(k => [k, q[k]])) : {}; ops.push(sb.from('detalle').update({ pf_final: true, ...c }).eq('id', f.id)); });
   } else dest.forEach(f => ops.push(sb.from('detalle').update({ pf_final: false, ...nada }).eq('id', f.id)));
   const res = await Promise.all(ops), err = res.find(r => r.error);
-  if (err) toast(falta(err.error.message) ? `Falta ejecutar el ${falta(err.error.message)} en Supabase` : /pf_final/.test(err.error.message) ? 'Falta ejecutar el script 51 en Supabase' : 'No se guardó: ' + err.error.message, true);
-  else toast(on ? `${g}: entrega final en la semana ${s}` : `${g}: entrega final quitada`);
+  if (err) toast(falta(err.error.message) ? `Falta ejecutar el ${falta(err.error.message)} en Supabase` : 'No se guardó: ' + err.error.message, true);
+  else toast(on ? `Semana ${s}: entrega final de todas las consultoras` : `Semana ${s}: vuelve a ser un avance semanal`);
   await cargar();
 }
 function finInd(id, c, v) {
