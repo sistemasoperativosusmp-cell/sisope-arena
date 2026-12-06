@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Progreso</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612061300">
+<link rel="stylesheet" href="assets/app.css?v=202612061330">
 <style>
 .evo{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .evo0{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -87,9 +87,9 @@ details.mis[open]>summary{margin-bottom:10px}
 <div class="modal hide" id="mAud" onclick="if (event.target === this) this.classList.add('hide')"><div class="box plain det"><div class="dethead"><h2 class="pix" style="color:var(--navy)">AUDITORÍA DE PUNTAJE</h2><button class="sbtn" onclick="$('#mAud').classList.add('hide')">✕ Cerrar</button></div><div id="mAudCuerpo" style="width:100%"><div class="vac2">Revisando…</div></div></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612061300"></script>
-<script src="assets/insignias.js?v=202612061300"></script>
-<script src="assets/comun.js?v=202612061300"></script>
+<script src="assets/config.js?v=202612061330"></script>
+<script src="assets/insignias.js?v=202612061330"></script>
+<script src="assets/comun.js?v=202612061330"></script>
 <script>
 const C_AL = '#6f3cc3', C_CL = '#e0742a';
 const CAT = [['jm', 'Juego del Miedo'], ['gr', 'Trabajo grupal'], ['lab', 'Laboratorio'], ['foro', 'Foro'], ['quiz', 'Quiz'], ['kah', 'Kahoot']];
@@ -140,7 +140,7 @@ async function iniciar() {
 function partes(d) {
   const k = n(d.kahoot_pos), podio = SEMS[d.semana]?.kahoot_podio || 3, c = (x, def) => (CFG[x] === undefined || CFG[x] === null || CFG[x] === '' ? def : Number(CFG[x]));
   const kah = !k || k >= 99 || d.asistencia === 'Ausente' ? 0 : k === 1 ? c('KahootP1', 1) : k === 2 ? c('KahootP2', 0.5) : k === 3 ? c('KahootP3', 0) : k <= podio ? c('KahootExtra', 0) : 0;
-  return { jm: n(d.jm_aciertos) * c('JMAcierto', 0.5) - n(d.jm_fallos) * c('JMFallo', 0.5), gr: n(d.gr_comunicacion) + n(d.gr_tecnico) + n(d.gr_analisis) + n(d.avance) + n(d.pf_solucion) + n(d.pf_costos) + n(d.pf_rol) + n(d.pf_respuestas) + n(d.extra) - n(d.falta), lab: Math.min(n(d.lab), labTope(d)) + n(d.lab_bonus), foro: n(d.foro_tecnico) + n(d.foro_analisis) + n(d.foro_bonus), quiz: n(d.quiz), kah };
+  return { jm: n(d.jm_aciertos) * c('JMAcierto', 0.5) - n(d.jm_fallos) * c('JMFallo', 0.5), gr: n(d.gr_comunicacion) + n(d.gr_tecnico) + n(d.gr_analisis) + n(d.avance) + n(d.pf_solucion) + n(d.pf_costos) + n(d.pf_rol) + n(d.pf_respuestas) + n(d.pf_r_tecnico) + n(d.pf_r_analisis) + n(d.pf_r_investigo) + n(d.extra) - n(d.falta), lab: Math.min(n(d.lab), labTope(d)) + n(d.lab_bonus), foro: n(d.foro_tecnico) + n(d.foro_analisis) + n(d.foro_bonus), quiz: n(d.quiz), kah };
 }
 const voz = d => n(d.jm_aciertos) + n(d.part_vol) + (VOZ_GR[d.participacion_grupal] || 0);
 const total = p => Object.values(p).reduce((a, b) => a + b, 0);

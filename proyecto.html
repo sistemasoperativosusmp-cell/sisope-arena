@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Proyecto grupal</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612061300">
+<link rel="stylesheet" href="assets/app.css?v=202612061330">
 <style>
 .pg-und{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
 .pg-und button{border:2px solid var(--uc);background:#fff;color:var(--uc);font-weight:800;border-radius:12px;padding:9px 16px;cursor:pointer;font-size:14px}
@@ -26,11 +26,13 @@
 .pfc .cab{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:#f3f5fc}
 .pfc .cab b{flex:1;min-width:140px}
 .pfc .cab label{font-size:12px;font-weight:800;color:#44506f;display:flex;flex-direction:column;gap:4px}
-.pfr{display:grid;grid-template-columns:minmax(160px,1.4fr) auto auto 60px;gap:12px;align-items:center;padding:7px 12px;border-top:1px solid #edf0f6}
+.pfr{display:grid;grid-template-columns:minmax(150px,1.2fr) repeat(4,auto) 60px;gap:12px;align-items:center;padding:7px 12px;border-top:1px solid #edf0f6}
 .pfr small{display:block;color:#6b7794;font-weight:700}
 .pfr .t{text-align:right;font-weight:800;color:var(--purple)}
+.pfr .old{font-size:12px;font-weight:800;color:#8a6500}.pfr .old button{border:0;background:#fde9a8;border-radius:6px;cursor:pointer;font-weight:800}
 .pfr.aus{opacity:.55}
 .pfr .l{font-size:11px;font-weight:800;color:#6b7794;display:block;margin-bottom:3px}
+@media(max-width:1250px){.pfr{grid-template-columns:1fr 1fr 1fr}.pfr .t{text-align:left}}
 @media(max-width:760px){.pfr{grid-template-columns:1fr 1fr}.avt{display:block;overflow-x:auto}}
 </style>
 </head>
@@ -47,11 +49,11 @@
 </main>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612061300"></script>
-<script src="assets/comun.js?v=202612061300"></script>
+<script src="assets/config.js?v=202612061330"></script>
+<script src="assets/comun.js?v=202612061330"></script>
 <script>
 const UNID = [['UNIDAD I', 'I', 1], ['UNIDAD II', 'II', 2], ['UNIDAD III', 'III', 3], ['UNIDAD IV', 'IV', 4]];
-const AVS = [-1, 0, 0.5, 1], RUB = [0, 0.5, 1], RESP = [0, 1, 2, 3];
+const AVS = [-1, 0, 0.5, 1], RUB = [0, 0.5, 1], RESK = [['pf_r_tecnico', 'Skill técnico'], ['pf_r_analisis', 'Análisis crítico'], ['pf_r_investigo', 'Investigó más']];
 const n = v => v === null || v === undefined ? null : Number(v), f1 = x => String(Math.round(x * 10) / 10);
 let UN = 'UNIDAD I', SEMS = [], FILAS = [], ULT = null;
 
@@ -71,7 +73,7 @@ async function cargar() {
   const sems = SEMS.filter(x => x.unidad === UN); const k = UNID.find(x => x[0] === UN)[2];
   $('#cuerpo').style.setProperty('--uc', ['', '#7b3fe4', '#1f9d3a', '#c99500', '#2d6ee0'][k]);
   if (!sems.length) { $('#cuerpo').innerHTML = '<div class="empty">Esta unidad aún no tiene semanas en el plan (Ajustes → Semanas y temas).</div>'; return; }
-  const { data, error } = await sb.from('detalle').select('id, jugador_id, semana, asistencia, avance, pf_solucion, pf_costos, pf_rol, pf_respuestas, jugadores!inner(nombre, alias, consultora, rol_consultora, seccion_id)').in('semana', sems.map(x => x.semana)).eq('jugadores.seccion_id', SECC.id);
+  const { data, error } = await sb.from('detalle').select('id, jugador_id, semana, asistencia, avance, pf_solucion, pf_costos, pf_rol, pf_respuestas, pf_r_tecnico, pf_r_analisis, pf_r_investigo, jugadores!inner(nombre, alias, consultora, rol_consultora, seccion_id)').in('semana', sems.map(x => x.semana)).eq('jugadores.seccion_id', SECC.id);
   if (error) { $('#cuerpo').innerHTML = `<div class="empty">${/pf_|avance|schema cache/i.test(error.message) ? 'Falta ejecutar los scripts 48 y 49 en Supabase.' : esc(error.message)}</div>`; return; }
   FILAS = (data || []).sort((a, b) => (a.jugadores?.nombre || '').localeCompare(b.jugadores?.nombre || ''));
   const conFilas = new Set(FILAS.map(f => f.semana)), ultima = [...sems].reverse().find(x => conFilas.has(x.semana)) || sems[sems.length - 1];
@@ -97,15 +99,16 @@ function pintar(sems) {
     const botones = (c, op, fn) => `<span class="seg">${op.map(o => `<button class="${eq(c) === o ? 'on' : ''}" onclick='${fn}'>${o}</button>`).join('')}</span>`;
     const eqb = (c) => `<span class="seg">${RUB.map(o => `<button class="${eq(c) === o ? 'on' : ''}" onclick='finEq(${JSON.stringify(g)}, "${c}", ${o})'>${o}</button>`).join('')}</span>`;
     const ind = (f, c, op) => `<span class="seg">${op.map(o => `<button ${f.asistencia === 'Ausente' ? 'disabled' : ''} class="${n(f[c]) === o ? 'on' : ''}" onclick='finInd(${f.id}, "${c}", ${o})'>${o}</button>`).join('')}</span>`;
-    const tot = f => (n(f.pf_solucion) || 0) + (n(f.pf_costos) || 0) + (n(f.pf_rol) || 0) + (n(f.pf_respuestas) || 0);
+    const tot = f => (n(f.pf_solucion) || 0) + (n(f.pf_costos) || 0) + (n(f.pf_rol) || 0) + (n(f.pf_respuestas) || 0) + RESK.reduce((s, [c]) => s + (n(f[c]) || 0), 0);
     return `<div class="pfc"><div class="cab"><b class="pix" style="font-size:11px">${esc(g.toUpperCase())}</b>
       <label>Solución integral (equipo) 0 a 1${eqb('pf_solucion')}</label><label>Costos (equipo) 0 a 1${eqb('pf_costos')}</label></div>
       ${fs.map(f => `<div class="pfr ${f.asistencia === 'Ausente' ? 'aus' : ''}"><div><b>${esc(f.jugadores?.nombre)}</b><small>${esc(f.jugadores?.alias)}${f.jugadores?.rol_consultora ? ' · ' + esc(f.jugadores.rol_consultora) : ''}${f.asistencia === 'Ausente' ? ' · AUSENTE' : ''}</small></div>
-        <div><span class="l">Juego de rol · exposición (0 a 1)</span>${ind(f, 'pf_rol', RUB)}</div>
-        <div><span class="l">Respuestas a la clienta (0 a 3)</span>${ind(f, 'pf_respuestas', RESP)}</div>
+        <div><span class="l">Juego de rol (0 a 1)</span>${ind(f, 'pf_rol', RUB)}</div>
+        ${RESK.map(([c, t]) => `<div><span class="l">${t} (0 a 1)</span>${ind(f, c, RUB)}</div>`).join('')}
+        ${n(f.pf_respuestas) ? `<div class="old" title="Nota de antes, cuando era un solo puntaje de 0 a 3">Antes: ${f1(n(f.pf_respuestas))} <button onclick="finInd(${f.id}, 'pf_respuestas', ${n(f.pf_respuestas)})">✕</button></div>` : ''}
         <div class="t">${f1(tot(f))} / 6</div></div>`).join('')}</div>`;
   }).join('');
-  $('#cuerpo').innerHTML = tabla + `<div class="pgbox"><h3 class="pix">PRESENTACIÓN FINAL</h3><p class="help">La nota se guarda en la semana ${ULT} (última de la unidad) aunque se presente la semana siguiente. <b>Equipo:</b> solución integral y costos, igual para todos. <b>Individual:</b> juego de rol (exposición vendedora) y respuestas a la clienta (1 punto por respuesta correcta). Total máximo: 6.</p>${fin}</div>`;
+  $('#cuerpo').innerHTML = tabla + `<div class="pgbox"><h3 class="pix">PRESENTACIÓN FINAL</h3><p class="help">La nota se guarda en la semana ${ULT} (última de la unidad) aunque se presente la semana siguiente. <b>Equipo:</b> solución integral y costos, igual para todos. <b>Individual:</b> juego de rol (exposición vendedora) y respuestas a la clienta, calificadas por habilidad: skill técnico, análisis crítico e investigó más (0, 0.5 o 1 cada una, máximo 3). Total máximo: 6.</p>${fin}</div>`;
 }
 async function guardar(filas, cambio, ok) {
   const antes = filas.map(f => Object.fromEntries(Object.keys(cambio).map(k => [k, f[k]])));
@@ -126,7 +129,7 @@ function finEq(g, c, v) {
 }
 function finInd(id, c, v) {
   const f = FILAS.find(x => x.id === id), nuevo = n(f[c]) === v ? null : v;
-  guardar([f], { [c]: nuevo }, `${f.jugadores?.alias}: ${c === 'pf_rol' ? 'juego de rol' : 'respuestas'} = ${nuevo === null ? 'sin nota' : nuevo}`);
+  guardar([f], { [c]: nuevo }, `${f.jugadores?.alias}: ${c === 'pf_rol' ? 'juego de rol' : c === 'pf_respuestas' ? 'nota anterior' : (RESK.find(r => r[0] === c) || [0, 'respuesta'])[1].toLowerCase()} = ${nuevo === null ? 'sin nota' : nuevo}`);
 }
 iniciar();
 </script>
