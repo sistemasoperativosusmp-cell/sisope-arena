@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612061400">
+<link rel="stylesheet" href="assets/app.css?v=202612061630">
 <style>
 .entr{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;background:#0f1733;border:2px solid #2a3766;border-radius:14px;padding:14px;transition:border-color .15s,transform .15s}
 .entr:hover{border-color:var(--gold);transform:translateY(-2px)}
@@ -75,6 +75,7 @@ body.observador .who .cambiar{display:none}
   <!-- A2b · EQUIPO -->
   <section class="vista hide" id="v-equipo">
     <div class="acol">
+      <div class="panel hide" id="proyPanel"><h2 class="pix">🎯 PROYECTO DE LA UNIDAD · ELIGE TU TEMA</h2><div id="proyAl"></div></div>
       <div class="panel"><h2 class="pix">MI EQUIPO</h2><div id="equipo"></div></div>
       <div class="panel"><h2 class="pix">PROGRESO DEL EQUIPO</h2><div class="lg2"><span><i style="background:#39ff14"></i>Mi equipo</span><span><i class="dash"></i>Promedio de la clase</span></div><div id="eqProg"><div class="gris">Cargando…</div></div></div>
     </div>
@@ -123,9 +124,10 @@ body.observador .who .cambiar{display:none}
 <div class="tip hide" id="tip"></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612061400"></script>
-<script src="assets/insignias.js?v=202612061400"></script>
-<script src="assets/comun.js?v=202612061400"></script>
+<script src="assets/config.js?v=202612061630"></script>
+<script src="assets/insignias.js?v=202612061630"></script>
+<script src="assets/comun.js?v=202612061630"></script>
+<script src="assets/proyectos-al.js?v=202612061630"></script>
 <script>
 let EQ = [], ENL = [], INSR = {}, EQST = null;
 // Insignias visibles en el ranking: solo las que NO dependen de notas (las de nota se ven únicamente en el perfil propio)

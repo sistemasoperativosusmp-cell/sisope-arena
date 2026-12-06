@@ -921,3 +921,37 @@ body.arena .pie{color:#8fa0bf}
 /* Avance del equipo (puntaje general de la consultora) */
 .avrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 12px;background:#eef3ff;border-bottom:1px solid var(--line)}
 .avrow small{color:#6b7794;font-weight:700;flex:1;min-width:200px}
+
+/* Proyectos por unidad (Ajustes docente) */
+.pg-und{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.pg-und button{border:2px solid var(--uc);background:#fff;color:var(--uc);font-weight:800;border-radius:12px;padding:9px 16px;cursor:pointer;font-size:14px}
+.pg-und button.on{background:var(--uc);color:#fff}
+.pg-und .u1{--uc:#7b3fe4}.pg-und .u2{--uc:#1f9d3a}.pg-und .u3{--uc:#c99500}.pg-und .u4{--uc:#2d6ee0}
+.puw{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px;border-left:8px solid var(--uc,#7b3fe4)}
+.puh{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.puh h3{margin:0;font-size:12px}
+.puop{display:grid;grid-template-columns:minmax(150px,1.1fr) 150px minmax(200px,2fr) 40px;gap:10px;align-items:start;margin-bottom:6px}
+.puop.head{font-size:12px;font-weight:800;color:#6b7794}
+.puop input,.puop select,.puop textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:7px 9px;border:1.5px solid var(--line);border-radius:9px}
+.puacc{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.pupub{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.pulive{margin-top:12px;background:#f3f5fc;border-radius:12px;padding:10px 12px}
+.puinfo{font-weight:800;margin-bottom:6px}
+.purow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:5px 6px;border-radius:8px}.purow.turno{background:#fff3b8}
+.purow .n{width:22px;height:22px;border-radius:50%;background:#dfe5f6;text-align:center;font-weight:800;font-size:12px;line-height:22px}
+.purow b{min-width:130px}.purow select{padding:5px;border-radius:8px;border:1.5px solid var(--line)}
+@media(max-width:760px){.puop{grid-template-columns:1fr}.puop.head{display:none}}
+
+/* Alumno · elegir tema del proyecto */
+.pyr{margin-bottom:18px}
+.pyh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}.pyh span{color:#9fb0e0;font-weight:800;font-size:13px}
+.pyav{padding:10px 12px;border-radius:10px;background:#16204a;border:1px solid #2a3766;margin-bottom:10px;font-weight:700;font-size:14px}
+.pyav.go{background:#2b2a07;border-color:#ffd23f;color:#ffe680}.pyav.ok{background:#0e2b14;border-color:#3ddc66;color:#9dffb4}
+.pyord{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.pyord span{background:#16204a;border:1px solid #2a3766;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800}
+.pyord span i{font-style:normal;color:#9fb0e0;margin-right:3px}.pyord span.turno{background:#ffd23f;color:#2b2100;border-color:#ffd23f}.pyord span.yo{outline:2px solid #39ff14}
+.pygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.pyc{background:#101a3d;border:1px solid #2a3766;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.pyt{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.pyt b{overflow-wrap:anywhere}.pys{color:#ffd23f;letter-spacing:1px;white-space:nowrap}
+.pyn{color:#9fb0e0;font-weight:800}.pyc p{margin:0;font-size:13px;color:#cdd7f5;flex:1}
+.pyc.tomado{opacity:.55;filter:grayscale(.6)}.pyc.mio{opacity:1;filter:none;border-color:#3ddc66}
+.pyto{font-weight:800;font-size:13px;color:#9fb0e0}.pyc.mio .pyto{color:#9dffb4}
