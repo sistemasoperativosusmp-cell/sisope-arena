@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Kahoot en vivo</title>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612061400">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=202612131945">
 <style>
 .ev{max-width:760px;margin:0 auto;padding:24px 16px 60px;display:flex;flex-direction:column;gap:18px}
 .ev .panel{padding:22px}
 .ev h1{font-size:15px;color:var(--gold);line-height:1.7;margin:0}
 .ev p{color:#d6dcf2;font-weight:700;line-height:1.5;margin:0 0 12px}
 .ev .gris{color:#b8c2e6;font-size:13px;font-weight:700}
-.evbtn{background:var(--gold);color:#0f1733;border:0;border-radius:12px;padding:14px 20px;font-family:'Press Start 2P',monospace;font-size:11px;cursor:pointer;box-shadow:0 5px 0 #a87d00;line-height:1.5}
+.evbtn{background:var(--gold);color:#0b1020;border:0;border-radius:12px;padding:14px 20px;font-family:'Press Start 2P',monospace;font-size:11px;cursor:pointer;box-shadow:0 5px 0 #a87d00;line-height:1.5}
 .evbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #a87d00}.evbtn.sec{background:#2a3766;color:#fff;box-shadow:0 5px 0 #141c3d}.evbtn:disabled{opacity:.45;cursor:not-allowed}
 .qt{font-size:19px;font-weight:800;line-height:1.35;margin:0 0 14px}
 .ops{display:flex;flex-direction:column;gap:10px}
@@ -34,9 +34,9 @@
 <button class="snd" id="snd" onclick="this.textContent=SND.alternar()?'🔊':'🔇'" aria-label="Sonido">🔊</button>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612061400"></script>
-<script src="assets/comun.js?v=202612061400"></script>
-<script src="assets/sonidos.js?v=202612050840"></script>
+<script src="assets/config.js?v=202612131945"></script>
+<script src="assets/comun.js?v=202612131945"></script>
+<script src="assets/sonidos.js?v=202612131945"></script>
 <script>
 const kav = (a, u) => u ? `<img class="kav" src="${esc(avatarSrc(u))}" alt="">` : `<div class="kav">${esc(String(a || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase())}</div>`;
 const FORMA = ['▲', '◆', '●', '■'], LET = ['A', 'B', 'C', 'D'], fmt = n => Number(n || 0).toLocaleString('es-PE');

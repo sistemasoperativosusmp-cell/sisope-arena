@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Juego del Miedo</title>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612061400">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=202612131945">
 </head>
 <body>
 <header class="top">
@@ -101,8 +101,8 @@
 
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612061400"></script>
-<script src="assets/comun.js?v=202612061400"></script>
+<script src="assets/config.js?v=202612131945"></script>
+<script src="assets/comun.js?v=202612131945"></script>
 <script>
 let DEUDA = {}, SEM = 1, FILAS = [], ETQ = [], OBS = {}, RADAR = {}, PA = 0.5, PF = 0.5, soloMudos = false, PILA = [], ELEGIDOS = new Set(), SEL = new Set(), VIC = null, ETQ_ALUMNO = null;
 const num = n => Number(n || 0);
@@ -171,7 +171,7 @@ function filaHTML(f) {
   const dis = aus ? 'disabled' : '', sel = SEL.has(f.jugador_id), n = xpJM(f);
   return `<div class="fila ${aus ? 'aus' : v === 0 ? 'mudo' : ''} ${sel ? 'sel' : ''}">
     <input type="checkbox" class="chk" ${dis} ${sel ? 'checked' : ''} title="Seleccionar" onchange="alternarSel('${f.jugador_id}')">
-    <div class="q" onclick="${aus ? '' : `alternarSel('${f.jugador_id}')`}"><b>${esc(f.jugadores?.nombre)}</b><small>${esc(f.jugadores?.alias)}${f.asistencia === 'Tarde' ? ' · TARDE ' + esc((f.hora_llegada || '').slice(0, 5)) : aus ? ' · AUSENTE' : ''}${f.se_escapo ? ' · 🏃 SE ESCAPÓ' : ''}${DEUDA[f.jugador_id] ? ` · <span style="color:#c8102e;font-weight:800">${deudaTxt(f.jugador_id)}</span>` : ''}</small>
+    <div class="q" onclick="${aus ? '' : `alternarSel('${f.jugador_id}')`}"><b>${esc(f.jugadores?.nombre)}</b><small>${esc(f.jugadores?.alias)}${f.asistencia === 'Tarde' ? ' · TARDE ' + esc((f.hora_llegada || '').slice(0, 5)) : aus ? ' · AUSENTE' : ''}${f.se_escapo ? ' · 🏃 SE ESCAPÓ' : ''}${DEUDA[f.jugador_id] ? ` · <span style="color:#d9365f;font-weight:800">${deudaTxt(f.jugador_id)}</span>` : ''}</small>
       <div class="tags"><span class="tag ${v === 0 ? 'rojo' : ''}">${v === 0 ? 'Sin hablar' : 'Voz ' + v}</span><span class="tag xp">✓${num(f.jm_aciertos)} · ✗${num(f.jm_fallos)}</span>${et.map(e => `<span class="tag et">${esc(e)}</span>`).join('')}</div></div>
     <div class="jmc ${dis ? 'off' : ''}">
       <button ${dis} class="menos" title="No contestó: −${fmt(PF)}" onclick="sumar(['${f.jugador_id}'],'jm_fallos',1)">−${fmt(PF)}</button>

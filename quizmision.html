@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SISOPE Arena · Quiz de misión</title>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=202612061400">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=202612131945">
 <style>
 .ev{max-width:760px;margin:0 auto;padding:24px 16px 60px;display:flex;flex-direction:column;gap:18px}
 .ev .panel{padding:24px}
@@ -12,22 +12,22 @@
 .ev h2{font-size:11px}
 .ev p{color:#d6dcf2;font-weight:700;line-height:1.5;margin:0 0 12px}
 .ev .gris{color:#b8c2e6;font-size:13px;font-weight:700}
-.evbtn{background:var(--gold);color:#0f1733;border:0;border-radius:12px;padding:14px 20px;font-family:'Press Start 2P',monospace;font-size:11px;cursor:pointer;box-shadow:0 5px 0 #a87d00}
+.evbtn{background:var(--gold);color:#0b1020;border:0;border-radius:12px;padding:14px 20px;font-family:'Press Start 2P',monospace;font-size:11px;cursor:pointer;box-shadow:0 5px 0 #a87d00}
 .evbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #a87d00}
 .evbtn.sec{background:#2a3766;color:#fff;box-shadow:0 5px 0 #141c3d}
 .evbtn:disabled{opacity:.5;cursor:not-allowed}
 .acc{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:8px}
-.prog{height:12px;background:#0f1733;border:2px solid #2a3766;border-radius:999px;overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,#39ff14,#00e5ff);transition:width .3s}
+.prog{height:12px;background:#0b1020;border:2px solid #2a3766;border-radius:999px;overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,#39ff14,#00e5ff);transition:width .3s}
 .qn{font-size:10px;color:#00e5ff;margin-bottom:10px}
 .qt{font-size:19px;font-weight:800;line-height:1.35;margin:0 0 16px}
 .ops{display:flex;flex-direction:column;gap:10px}
-.op{text-align:left;background:#0f1733;border:2px solid #2a3766;color:#fff;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
+.op{text-align:left;background:#0b1020;border:2px solid #2a3766;color:#fff;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
 .op:hover{border-color:#00e5ff}.op.on{border-color:var(--gold);background:#2a1d05;color:var(--gold)}
 .op.nose{color:#b8c2e6;border-style:dashed}
 .lk{border-bottom:1px solid #2a3766;padding:14px 0}.lk:last-child{border-bottom:0}
 .lk b{display:block;font-size:16px;margin-bottom:10px}
 .lks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.lks button{background:#0f1733;border:2px solid #2a3766;color:#b8c2e6;border-radius:10px;padding:9px 4px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;line-height:1.2}
+.lks button{background:#0b1020;border:2px solid #2a3766;color:#b8c2e6;border-radius:10px;padding:9px 4px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;line-height:1.2}
 .lks button small{display:block;font-size:10px;font-weight:700}
 .lks button.on{border-color:var(--gold);color:var(--gold);background:#2a1d05}
 .lk.falta b{color:#ff8a8a}
@@ -46,10 +46,10 @@
 .reglas{margin:0 0 14px;padding-left:20px;color:#d6dcf2;font-weight:700;line-height:1.6}
 .juego{user-select:none;-webkit-user-select:none}
 .qbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
-.tbar{height:10px;background:#0f1733;border:2px solid #2a3766;border-radius:999px;overflow:hidden;margin:6px 0 12px}.tbar i{display:block;height:100%;background:linear-gradient(90deg,#39ff14,#ffd23f,#ff3b5c);width:100%}
+.tbar{height:10px;background:#0b1020;border:2px solid #2a3766;border-radius:999px;overflow:hidden;margin:6px 0 12px}.tbar i{display:block;height:100%;background:linear-gradient(90deg,#39ff14,#ffc933,#ff5c8a);width:100%}
 .ley{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 10px}
-.ley div{background:#0f1733;border:2px solid #2a3766;border-radius:10px;padding:8px 10px;font-weight:700;font-size:14px;line-height:1.3;display:flex;gap:8px}
-.ley b{flex:none;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#0f1733;font-size:13px}
+.ley div{background:#0b1020;border:2px solid #2a3766;border-radius:10px;padding:8px 10px;font-weight:700;font-size:14px;line-height:1.3;display:flex;gap:8px}
+.ley b{flex:none;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#0b1020;font-size:13px}
 .ley .nose{grid-column:1/-1;color:#b8c2e6;border-style:dashed}
 .cv{position:relative}.cv canvas{width:100%;display:block;border-radius:12px;background:#0a1124;border:2px solid #2a3766;touch-action:manipulation;cursor:pointer}
 #s-q{position:relative}#ov{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;text-align:center;font-weight:800;background:#0a1124d9;border-radius:12px;color:var(--gold);font-size:18px;padding:10px}
@@ -98,8 +98,8 @@
 </div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=202612061400"></script>
-<script src="assets/comun.js?v=202612061400"></script>
+<script src="assets/config.js?v=202612131945"></script>
+<script src="assets/comun.js?v=202612131945"></script>
 <script>
 let P = Number(new URLSearchParams(location.search).get('p')) || null, Q = [], R = {}, IDX = 0, PREVIEW = false, ENV = false;
 const mezclar = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -139,7 +139,7 @@ async function iniciar() {
   const b = $('#bEmpezar'); b.disabled = false; b.textContent = '¡EMPEZAR! ▶'; b.onclick = () => irQ(0);
 }
 // ---------- Runner ----------
-const SEG = 25, COL = ['#39ff14', '#00e5ff', '#ffd23f', '#ff7ad9', '#8a94b8'], LET = ['A', 'B', 'C', 'D', '?'];
+const SEG = 25, COL = ['#39ff14', '#00e5ff', '#ffc933', '#ff7ad9', '#8a94b8'], LET = ['A', 'B', 'C', 'D', '?'];
 const cv = $('#cv'), cx = cv.getContext('2d'), W = 800, H = 230, SUELO = 190;
 let G = null, CLASICO = true, raf = null;   // modo runner desactivado: botones + 25 s
 const guardarLocal = () => { if (PREVIEW) return; try { localStorage.setItem('sisope_qm_' + P, JSON.stringify({ Q, R, F, MS, IDX })); } catch (e) {} };
@@ -186,7 +186,7 @@ function robot(x, y, now) {
   c.fillStyle = '#c9d3f2'; c.fillRect(x + 6, y + 8, 30, 30);              // cuerpo (servidor)
   c.fillStyle = '#2a3766'; [14, 22, 30].forEach(yy => c.fillRect(x + 10, y + yy, 22, 3));
   c.fillStyle = '#39ff14'; c.fillRect(x + 28, y + 12, 4, 4);            // led
-  c.fillStyle = '#c9d3f2'; c.fillRect(x + 18, y, 4, 8); c.fillStyle = '#ff3b5c'; c.fillRect(x + 16, y - 4, 8, 5);   // antena
+  c.fillStyle = '#c9d3f2'; c.fillRect(x + 18, y, 4, 8); c.fillStyle = '#ff5c8a'; c.fillRect(x + 16, y - 4, 8, 5);   // antena
   c.fillStyle = '#8a94b8'; if (G && G.y > 0) { c.fillRect(x + 10, y + 38, 6, 10); c.fillRect(x + 26, y + 38, 6, 10); }
   else { c.fillRect(x + 10, y + 38, 6, pata ? 14 : 8); c.fillRect(x + 26, y + 38, 6, pata ? 8 : 14); }
 }
