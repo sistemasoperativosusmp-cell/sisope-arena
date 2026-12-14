@@ -995,3 +995,7 @@ body.arena .pie{color:#8fa0bf}
 .card{border-radius:12px}
 .btn{border-radius:8px}
 nav.tabs a.on{background:var(--kernel);border-color:var(--kernel)}
+
+/* Logo SISOPE */
+.top>.pix:first-child{background:url(logo-icono.svg) no-repeat left center/34px 34px;padding-left:44px;min-height:34px;display:flex;align-items:center}
+.lgin{display:block;width:150px;height:auto;margin:0 auto 10px}
