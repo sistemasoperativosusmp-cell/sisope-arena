@@ -1,0 +1,22 @@
+# Evita que Supabase (plan Free) pause el proyecto por inactividad.
+# Llama cada 3 días a la función pública public.ping() (sql/53). Usa solo la clave publishable, que ya es pública.
+name: Mantener Supabase activo
+on:
+  schedule: [{ cron: '0 12 */3 * *' }]   # cada 3 días, 07:00 hora de Lima
+  workflow_dispatch: {}
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping a la base
+        run: |
+          URL="https://jrcayjjztlbukwxlzowg.supabase.co"
+          KEY="sb_publishable_hJLKOWUX_IOa0BWeVdbFVQ_FWN9QAqk"
+          for i in 1 2 3; do
+            code=$(curl -s -o out.txt -w '%{http_code}' -X POST "$URL/rest/v1/rpc/ping" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}')
+            echo "intento $i -> HTTP $code: $(cat out.txt)"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          exit 1
